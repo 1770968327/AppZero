@@ -1,0 +1,84 @@
+[workspace]
+members= ["tracer", "installer"]
+default-members= ["."]
+resolver="3"
+
+[package]
+name = "appzero"
+version = "0.11.1"
+description = "AppZero 净空 · 软件管理与安全清理"
+authors = ["AppZero"]
+default-run = "AppZero"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "AppZero"
+path = "src/main.rs"
+
+[features]
+# Test fixtures and a self-contained integration driver. Off in production.
+lab = []
+acceptance = ["windows/Win32_System_Com_StructuredStorage", "windows/Win32_System_ProcessStatus"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+appzero-trace = {path = "tracer"}
+age = { version = "0.13.0", default-features = false }
+zeroize = "1.8"
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2"
+webview2-com = "0.39"
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+windows = { version = "0.62", features = [
+  "Management_Deployment", "ApplicationModel", "Foundation_Collections",
+  "Storage", "Storage_Streams", "System", "Win32_Foundation",
+  "Win32_System_Com", "Win32_System_SystemInformation", "Win32_System_Threading",
+  "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell_PropertiesSystem",
+  "Win32_System_Registry", "Win32_Graphics_Gdi", "Win32_Storage_FileSystem",
+  "Win32_Security", "Win32_Security_Cryptography", "Win32_System_Services",
+  "Win32_System_Ole", "Win32_System_Memory", "Win32_System_WinRT", "Win32_System_Environment",
+  "Win32_System_Ioctl", "Win32_System_TaskScheduler", "Win32_System_Variant", "Win32_System_IO", "Win32_System_Restore",
+  "Win32_System_Diagnostics_ToolHelp", "Win32_System_LibraryLoader", "Win32_System_RestartManager"
+] }
+winreg = { version = "0.55", features = ["transactions"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Networking_WinHttp"] }
+dirs = "6"
+sha2 = "0.10"
+base64 = "0.22"
+png = "0.18"
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde"] }
+notify = "8"
+walkdir = "2"
+toml_edit = "0.23"
+anyhow = "1"
+
+ureq = { version = "3", default-features = false, features= ["json"] }
+junction = "2.1.0"
+blake3 = { version = "1", default-features = false, features = ["pure", "std"] }
+
+[profile.dev]
+debug = 0
+incremental = true
+
+# Keep the offline passphrase KDF responsive in integration builds.
+[profile.dev.package.scrypt]
+opt-level=3
+[profile.dev.package.salsa20]
+opt-level=3
+[profile.dev.package.chacha20]
+opt-level=3
+[profile.dev.package.pbkdf2]
+opt-level=3
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 8
+strip = "symbols"
+panic = "abort"

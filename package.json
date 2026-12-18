@@ -1,0 +1,49 @@
+{
+  "name": "appzero",
+  "version": "0.11.1",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "tauri": "tauri",
+    "desktop": "tauri dev",
+    "setup:ui": "tsc --noEmit && vite build --config installer/vite.config.ts",
+    "package": "tauri build --no-bundle --config src-tauri/tauri.production.conf.json",
+    "test": "vitest run --dir tests",
+    "check:layout": "node tools/check-layout.mjs",
+    "icons": "node tools/icons.mjs",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"installer/**/*.{ts,tsx,css}\" \"tests/**/*.{ts,mjs}\" \"tools/*.mjs\" vite.config.ts"
+  },
+  "dependencies": {
+    "@tanstack/react-table": "^8.21.3",
+    "@tanstack/react-virtual": "^3.13.12",
+    "@tauri-apps/api": "^2.10.0",
+    "@tauri-apps/plugin-dialog": "^2.6.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.0.0",
+    "motion": "^15.0.0",
+    "radix-ui": "^1.4.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tailwind-merge": "^3.4.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@tailwindcss/vite": "^4.1.0",
+    "@tauri-apps/cli": "^2.10.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "playwright-core": "^1.59.0",
+    "prettier": "^3.8.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^6.0.0",
+    "vite": "^8.0.0",
+    "vitest": "^5.0.0"
+  }
+}

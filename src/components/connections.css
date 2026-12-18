@@ -1,0 +1,232 @@
+.ev-bar,
+.ev-preview,
+.ev-resources button,
+.ev-twigs button,
+.ev-switches button,
+.ev-affect button,
+.ev-switches,
+.ev-metrics {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ev-bar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.ev-preview {
+  width: 100%;
+  margin: 9px 0;
+  border: 1px solid color-mix(in srgb, var(--brand) 15%, var(--line));
+  border-radius: 10px;
+  background: var(--faint);
+  color: var(--brand);
+  padding: 9px 12px;
+  text-align: left;
+  font-size: calc(13px * var(--az-scale));
+  transition: background 0.17s;
+}
+.ev-preview:hover,
+.ev-twigs button:hover,
+.ev-resources button:hover {
+  background: var(--hover);
+}
+.ev-preview span {
+  color: var(--muted);
+  margin-left: 5px;
+}
+.ev-preview strong {
+  flex-shrink: 0;
+}
+.ev-body {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.98fr) minmax(240px, 1.12fr);
+  gap: 14px;
+  align-items: start;
+}
+.ev-body.ev-list {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.ev-body:not(.ev-list) .ev-detail {
+  grid-column: 1/-1;
+}
+.ev-tree {
+  background:
+    radial-gradient(color-mix(in srgb, var(--shade) 23%, transparent) 0.8px, transparent 0.9px) 0 0 /14px 14px,
+    var(--light);
+  min-height: 250px;
+  padding: 14px;
+  border-radius: 14px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 37% 18% 45%;
+}
+.ev-hub {
+  display: grid;
+  gap: 6px;
+  background: linear-gradient(125deg, var(--action), color-mix(in srgb, var(--brand) 82%, #344cbe));
+  border-radius: 14px;
+  color: white;
+  padding: 14px;
+  font-size: calc(13px * var(--az-scale));
+  box-shadow: var(--float);
+}
+.ev-hub strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ev-hub small {
+  opacity: 0.9;
+}
+.ev-wires {
+  position: relative;
+  align-self: stretch;
+}
+.ev-wires svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.ev-twigs {
+  display: grid;
+  align-content: stretch;
+  grid-auto-rows: 1fr;
+  align-self: stretch;
+  align-items: center;
+}
+.ev-twigs button,
+.ev-switches button,
+.ev-select {
+  font-size: calc(12px * var(--az-scale));
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 9px;
+  padding: 8px;
+  min-width: 0;
+  color: var(--body);
+}
+.ev-twigs button {
+  margin: 5px 0;
+}
+.ev-twigs b {
+  margin-left: auto;
+}
+.ev-resources button[aria-pressed='true'],
+.ev-twigs button[aria-pressed='true'],
+.ev-switches button[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: var(--shade);
+  color: var(--brand);
+}
+.ev-select {
+  max-width: 43%;
+  flex-shrink: 0;
+}
+.ev-resources button {
+  width: 100%;
+  border-radius: 8px;
+  margin-top: 3px;
+  text-align: left;
+  font-size: calc(13px * var(--az-scale));
+  padding: 7px 9px;
+  border: 1px solid transparent;
+}
+.ev-resources small,
+.proof-row small {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.ev-detail,
+.ev-affect {
+  padding: 14px;
+  background: var(--light);
+  border-radius: 12px;
+  font-size: calc(14px * var(--az-scale));
+}
+.proof-row p,
+.ev-detail p,
+.ev-affect p {
+  margin-top: 5px;
+  font-size: calc(12px * var(--az-scale));
+  color: var(--muted);
+}
+.proof-row {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: calc(13px * var(--az-scale));
+}
+.proof-list:not(:empty) {
+  margin-top: 10px;
+}
+.proof-row:last-child {
+  padding-bottom: 0;
+}
+.ev-metrics,
+.ev-switches {
+  flex-wrap: wrap;
+  margin: 9px 0 16px;
+}
+.ev-switches {
+  max-height: 135px;
+  overflow: auto;
+}
+.ev-metrics {
+  font-size: calc(13px * var(--az-scale));
+  gap: 15px;
+  color: var(--body);
+}
+.ev-metrics b {
+  font-size: calc(17px * var(--az-scale));
+  color: var(--brand);
+}
+.ev-affect {
+  margin-top: 11px;
+}
+.ev-affect button {
+  justify-content: space-between;
+  color: var(--brand);
+  font-size: calc(12px * var(--az-scale));
+  padding: 7px 0;
+  text-align: left;
+}
+.ev-affect svg,
+.ev-resources svg {
+  flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  .ev-body,
+  .ev-body.ev-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ev-tree {
+    min-height: 180px;
+  }
+}
+
+.ev-filters {
+  display: flex;
+  gap: 5px;
+  margin: 8px 0 4px;
+  flex-wrap: wrap;
+}
+.ev-filters button {
+  border: 1px solid var(--line);
+  font-size: var(--text-xs);
+  border-radius: 7px;
+  padding: 3px 8px;
+  color: var(--muted);
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+.ev-filters button:hover,
+.ev-filters button[aria-pressed='true'] {
+  color: var(--brand);
+  background: var(--tint);
+  border-color: var(--shade);
+}

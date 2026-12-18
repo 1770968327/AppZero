@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "lib": ["ES2022","DOM","DOM.Iterable"],
+    "strict": true, "noUnusedLocals":true, "noUnusedParameters":true, "skipLibCheck": true, "noEmit": true,
+    "module": "ESNext", "moduleResolution":"Bundler",
+    "allowImportingTsExtensions": true, "jsx": "react-jsx",
+    "resolveJsonModule": true, "isolatedModules": true,
+    "types": ["vite/client","node"],
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["src", "installer", "tests/**/*.ts", "vite.config.ts"]
+}

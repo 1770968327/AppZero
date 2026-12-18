@@ -1,0 +1,10 @@
+{
+  "identifier": "installer-only",
+  "description": "Offline setup window with one scoped Windows Installer transaction.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default", "core:window:allow-start-dragging", "core:window:allow-close",
+    "core:window:allow-minimize", "allow-read-setup", "allow-inspect-folder",
+    "allow-choose-folder", "allow-apply-setup", "allow-start-installed"
+  ]
+}

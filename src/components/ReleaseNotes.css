@@ -1,0 +1,234 @@
+.release-log {
+  --orbit: #a4b6fc7a;
+  --glow: #5167d822;
+  --fix-bg: #e6f1ff;
+  --fix-ink: #225fbd;
+  z-index: 175;
+  display: flex;
+  flex-direction: column;
+  width: min(calc(536px * max(1, var(--az-scale))), 100vw - 24px);
+  max-height: min(580px, var(--radix-popover-content-available-height));
+  transform-origin: var(--radix-popover-content-transform-origin);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow:
+    0 15px 44px -7px #23366927,
+    0 3px 8px #2135640f;
+}
+.dark .release-log {
+  --orbit: #8e9dff4a;
+  --glow: #4752bd3a;
+  --fix-bg: #203859;
+  --fix-ink: #94c6ff;
+  box-shadow:
+    0 15px 44px -7px #01051580,
+    0 3px 8px #07091945;
+}
+.release-log[data-state='closed'] {
+  pointer-events: none;
+}
+.release-arrow {
+  fill: var(--surface);
+  filter: drop-shadow(0 1px 0 var(--line));
+}
+.release-head {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 16px 0 23px;
+  height: clamp(58px, 10vh, 72px);
+  border-radius: 17px 17px 0 0;
+  background:
+    radial-gradient(ellipse 74% 164% at 8% -10%, var(--glow), transparent 92%),
+    radial-gradient(ellipse 43% 106% at 72% 0, var(--glow), transparent 97%);
+}
+.release-head img {
+  width: 34px;
+  margin-right: 11px;
+  filter: drop-shadow(0 4px 6px var(--glow));
+}
+.release-head h2 {
+  margin-right: auto;
+  font-size: calc(21px * var(--az-scale));
+  line-height: 1.35;
+  font-weight: 700;
+}
+.release-head .icon-btn {
+  margin-left: 2px;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+}
+.release-head .icon-btn:hover {
+  color: var(--brand);
+  background: var(--tint);
+}
+.release-sky {
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  top: 4px;
+  right: 73px;
+  width: 181px;
+  height: 56px;
+  mask-image: linear-gradient(90deg, transparent 1%, black 32%, black 66%, transparent);
+}
+.release-sky::before,
+.release-sky::after {
+  content: '';
+  position: absolute;
+  inset: 9px -16px;
+  border: 1px solid var(--orbit);
+  border-radius: 50%;
+  transform: rotate(-13deg);
+}
+.release-sky::after {
+  transform: rotate(11deg) scale(0.8, 0.68);
+  opacity: 0.7;
+}
+.release-sky i {
+  position: absolute;
+  left: 42%;
+  top: 21%;
+  width: 12px;
+  height: 13px;
+  background: linear-gradient(150deg, #59defa, #5d6bf5);
+  clip-path: polygon(50% 0, 62% 37%, 100% 50%, 62% 64%, 50% 100%, 37% 64%, 0% 50%, 37% 37%);
+}
+.release-sky i + i {
+  left: 70%;
+  top: 56%;
+  width: 8px;
+  height: 9px;
+  background: var(--brand);
+  opacity: 0.6;
+}
+.release-history {
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 0 24px 13px 46px;
+  margin-bottom: 4px;
+}
+.release-entry {
+  position: relative;
+  padding-bottom: 14px;
+}
+.release-entry + .release-entry {
+  border-top: 1px solid var(--line);
+}
+.release-entry:last-child {
+  padding-bottom: 0;
+}
+.release-entry:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 24px;
+  bottom: -24px;
+  left: -16px;
+  border-left: 1px solid var(--strong-line);
+}
+.release-row {
+  display: block;
+  width: 100%;
+  position: relative;
+  text-align: left;
+  border-radius: 6px;
+}
+.release-row:focus-visible {
+  outline-offset: -2px;
+}
+.release-row::before {
+  content: '';
+  position: absolute;
+  top: 20px;
+  left: -20px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--strong-line);
+  box-shadow: 0 0 0 4px var(--surface);
+}
+.release-row[aria-expanded='true']::before {
+  border-color: var(--brand);
+  background: var(--brand);
+  box-shadow: 0 0 0 4px var(--tint);
+}
+.release-line {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 49px;
+}
+.release-line strong {
+  font: 700 calc(18px * var(--az-scale)) / 1.35 var(--ui-round);
+  letter-spacing: -0.02em;
+}
+.release-row:hover strong {
+  color: var(--brand);
+}
+.release-current {
+  padding: 2px 7px;
+  font-size: calc(11px * var(--az-scale));
+  border-radius: 6px;
+  background: var(--tint);
+  color: var(--brand);
+}
+.release-line time {
+  margin-left: auto;
+  font: 500 calc(12px * var(--az-scale)) / 1.5 var(--ui-round);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.release-line svg {
+  color: var(--muted);
+  transition: transform 0.22s ease;
+}
+.release-row[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.release-summary {
+  display: block;
+  margin-top: -6px;
+  font-size: calc(13px * var(--az-scale));
+  color: var(--muted);
+}
+.release-fold {
+  overflow: hidden;
+}
+.release-fold ul {
+  display: grid;
+  gap: 9px;
+  padding-bottom: 4px;
+}
+.release-fold li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--body);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.release-fold [data-kind] {
+  flex: none;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: calc(12px * var(--az-scale));
+  line-height: 1.8;
+  color: var(--brand);
+  background: var(--tint);
+}
+.release-fold [data-kind='新增'] {
+  color: var(--good);
+  background: var(--good-bg);
+}
+.release-fold [data-kind='修复'] {
+  color: var(--fix-ink);
+  background: var(--fix-bg);
+}

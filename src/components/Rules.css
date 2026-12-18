@@ -1,0 +1,76 @@
+.az-rules {
+  height: min(690px, 93vh);
+}
+.az-rules > .modal-body {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 5px;
+}
+.az-rule-body {
+  overflow: auto;
+  min-height: 0;
+  padding: 2px 5px 16px 2px;
+  flex: 1;
+}
+.az-rule-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 14px;
+  margin-top: 18px;
+  font-size: calc(13px * var(--az-scale));
+}
+.az-rule-grid label,
+.az-rule-grid > div {
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+  flex-direction: column;
+}
+.az-rule-grid .across {
+  grid-column: 1/-1;
+}
+.az-rule-grid select {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--strong-line);
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.az-rule-ext,
+.az-rule-bar,
+.az-rule-rev {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.az-rule-ext {
+  flex-wrap: wrap;
+}
+.az-rule-ext label {
+  flex-direction: row;
+  align-items: center;
+}
+.az-rule-bar,
+.az-rule-rev {
+  padding: 12px 9px;
+  border-bottom: 1px solid var(--line);
+  font-size: calc(13px * var(--az-scale));
+  flex: none;
+}
+.az-rules .tool-row p,
+.az-rule-rev p {
+  margin-top: 3px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.az-rules .tool-row p {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.az-rules .tool-row button {
+  color: var(--ink);
+}

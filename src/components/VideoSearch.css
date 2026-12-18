@@ -1,0 +1,392 @@
+.vs-slot {
+  flex: none;
+  min-width: 0;
+}
+.vs-slot-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.vs-dot {
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 13%, transparent);
+}
+.vs-card {
+  margin: 10px 1px 1px;
+  padding: 10px 11px 8px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--brand) 23%, var(--line));
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--shade) 28%, transparent), transparent 68%),
+    linear-gradient(135deg, color-mix(in srgb, #45beff 11%, var(--surface)), var(--tint));
+  box-shadow:
+    inset 0 1px 0 #ffffff30,
+    0 4px 12px #4645a408;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.dark .vs-card {
+  background:
+    radial-gradient(ellipse at 100% 0%, #6654d436, transparent 68%), linear-gradient(135deg, #192a44, #252344);
+  box-shadow: inset 0 1px 0 #ffffff08;
+}
+.vs-more {
+  display: grid;
+  gap: 5px;
+  text-align: left;
+  min-width: 0;
+  border-radius: 6px;
+}
+.vs-more:not(:disabled):hover .vs-caption {
+  color: var(--brand);
+}
+.vs-more:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.vs-caption,
+.vs-counts > span,
+.vs-buttons,
+.vs-action,
+.vs-dir,
+.vs-bar,
+.vs-expand {
+  display: flex;
+  align-items: center;
+}
+.vs-caption {
+  gap: 6px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--nav-ink);
+  transition: color 0.16s;
+}
+.vs-caption b {
+  font-weight: 640;
+}
+.vs-caption svg:last-child {
+  margin-left: auto;
+  transition: transform 0.2s;
+}
+.vs-more:hover .vs-caption svg:last-child {
+  transform: translate(1px, -1px);
+}
+.vs-counts {
+  display: grid;
+  gap: 1px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.vs-counts > span {
+  gap: 4px;
+}
+.vs-short {
+  display: none;
+}
+.vs-counts b {
+  color: var(--ink);
+  font-weight: 630;
+}
+.vs-counts > span:last-child b {
+  color: var(--nav-ink);
+}
+.vs-rail {
+  height: 4px;
+  background: color-mix(in srgb, var(--brand) 12%, var(--light));
+  overflow: hidden;
+  border-radius: 10px;
+  position: relative;
+}
+.vs-rail > i {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #13bfd6, #5063ff, var(--action));
+  animation: vs-flow 1.85s ease-in-out infinite alternate;
+}
+@keyframes vs-flow {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(150%);
+  }
+}
+.vs-rail:is([data-state='paused'], [data-state='pausing']) > i {
+  animation-play-state: paused;
+  opacity: 0.58;
+}
+.vs-rail:is([data-state='complete'], [data-state='stopped']) > i {
+  animation: none;
+  width: 100%;
+  background: var(--good);
+}
+.vs-buttons {
+  gap: 6px;
+}
+.vs-action {
+  border-radius: 8px;
+  min-height: 30px;
+  padding: 0 9px;
+  justify-content: center;
+  font-size: var(--text-sm);
+  font-weight: 550;
+  white-space: nowrap;
+  gap: 6px;
+  color: var(--body);
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.vs-action:not(:disabled):hover {
+  background: var(--tint);
+  color: var(--brand);
+}
+.vs-action.vs-stop:not(:disabled):hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.vs-card .vs-action {
+  flex: 1;
+  gap: 4px;
+  padding: 0 3px;
+  font-size: 12px;
+  min-height: 26px;
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand) 10%, transparent);
+}
+.vs-done .vs-caption {
+  color: var(--good);
+}
+.vs-scrim {
+  backdrop-filter: blur(2px);
+}
+.vs-dialog {
+  pointer-events: auto;
+  position: relative;
+  width: min(470px, 90vw);
+  min-width: 0;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 22px 24px 19px;
+  box-shadow: var(--shadow);
+  outline: none;
+}
+.vs-title {
+  font-size: calc(16px * var(--az-scale));
+  font-weight: 650;
+}
+.vs-symbol {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--tint);
+  color: var(--brand);
+}
+.vs-method,
+.vs-dir {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.vs-method {
+  margin-top: 3px;
+}
+.vs-metrics {
+  display: grid;
+  grid-template-columns: 1.23fr 1fr 1.05fr;
+  margin: 23px 0 15px;
+}
+.vs-metrics > div + div {
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+.vs-metrics small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  margin-bottom: 5px;
+}
+.vs-metrics b {
+  font-size: clamp(16px, calc(20px * var(--az-scale)), 22px);
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 640;
+  white-space: nowrap;
+}
+.vs-metrics > div:nth-child(2) b {
+  color: var(--brand);
+}
+.vs-dir {
+  margin: 10px 0 20px;
+  gap: 7px;
+  min-height: 18px;
+}
+.vs-dir svg {
+  flex: none;
+}
+.vs-dir bdi {
+  direction: rtl;
+  text-align: left;
+}
+.vs-dialog .vs-buttons {
+  border-top: 1px solid var(--light-line);
+  padding-top: 15px;
+}
+.vs-dialog .vs-buttons [data-slot] {
+  margin-left: auto;
+}
+.vs-dialog .vs-action {
+  height: 36px;
+}
+.vs-bar {
+  flex: none;
+  gap: 9px;
+  position: relative;
+  overflow: hidden;
+  color: var(--body);
+  font-size: var(--text-sm);
+  margin: 0 0 10px;
+  padding: 6px 10px 6px 14px;
+  border-radius: 10px;
+  background: var(--faint);
+  border: 1px solid color-mix(in srgb, var(--brand) 12%, var(--line));
+  font-variant-numeric: tabular-nums;
+}
+.vs-expand {
+  gap: 9px;
+  min-width: 0;
+  text-align: left;
+  flex: 1;
+  line-height: 28px;
+}
+.vs-expand b,
+.vs-expand svg,
+.vs-saved > svg {
+  flex: none;
+  color: var(--brand);
+}
+.vs-expand b {
+  font-weight: 600;
+}
+.vs-expand:hover {
+  color: var(--brand);
+}
+.vs-bar .vs-buttons {
+  margin-left: auto;
+  flex: none;
+}
+.vs-bar .vs-rail {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+}
+.vs-saved {
+  background: var(--light);
+  padding-block: 8px;
+}
+.vs-saved > svg {
+  color: var(--good);
+}
+.vs-saved .inline-link {
+  margin-left: auto;
+  flex: none;
+}
+@media (max-width: 1050px) {
+  .vs-card {
+    padding-inline: 8px;
+  }
+  .vs-counts {
+    font-size: 11.5px;
+  }
+  .vs-bar {
+    padding-inline: 8px;
+    font-size: var(--text-xs);
+  }
+  .vs-bar .vs-action {
+    padding-inline: 6px;
+    font-size: var(--text-xs);
+  }
+}
+@media (max-width: 940px) {
+  .vs-counts > span > span {
+    display: none;
+  }
+  .vs-expand b,
+  .vs-bar .vs-action svg {
+    display: none;
+  }
+}
+@media (max-height: 694px) {
+  .vs-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 3px;
+    justify-content: space-between;
+    height: 44px;
+    border-radius: 10px;
+    margin-top: 6px;
+    padding: 2px 4px 3px 7px;
+  }
+  .vs-caption,
+  .vs-counts,
+  .vs-card .vs-action span {
+    display: none;
+  }
+  .vs-short {
+    display: grid;
+    font-size: 10.5px;
+    line-height: 15px;
+    white-space: nowrap;
+  }
+  .vs-short > span:last-child b {
+    color: var(--brand);
+  }
+  .vs-card .vs-buttons {
+    gap: 2px;
+    flex: none;
+  }
+  .vs-card .vs-action {
+    min-height: 26px;
+    width: 23px;
+    padding: 0;
+  }
+  .vs-card .vs-rail {
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+  }
+  .vs-bar {
+    padding-block: 3px;
+    margin-bottom: 6px;
+  }
+}
+@media (max-height: 545px) {
+  .vs-card {
+    height: 40px;
+  }
+}
+.motion-off .vs-rail > i {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vs-rail > i {
+    animation: none;
+  }
+}

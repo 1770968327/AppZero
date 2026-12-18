@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"
+    />
+    <title>重装与换机核对表 · AppZero 净空</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #eef1f8;
+        color: #182644;
+        font:
+          15px/1.65 'Microsoft YaHei UI',
+          'Microsoft YaHei',
+          system-ui,
+          sans-serif;
+      }
+      main {
+        margin: 34px auto;
+        padding: 38px 54px 28px;
+        background: white;
+        max-width: 840px;
+        border-radius: 22px;
+        box-shadow: 0 18px 60px #293c7320;
+      }
+      header,
+      footer,
+      .line,
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header,
+      footer {
+        justify-content: space-between;
+        color: #536483;
+        font-size: 13px;
+      }
+      .brand {
+        color: #142647;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 16px;
+      }
+      .brand b {
+        font-size: 22px;
+        letter-spacing: -0.9px;
+      }
+      h1 {
+        font-size: 32px;
+        line-height: 1.3;
+        margin: 25px 0 7px;
+        letter-spacing: 0.03em;
+      }
+      p {
+        margin: 0;
+        color: #4c5f7b;
+      }
+      .lead {
+        padding-bottom: 15px;
+        border-bottom: 2px solid #243151;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 21px 0 7px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        line-height: 1.5;
+      }
+      h2 span {
+        font-variant-numeric: tabular-nums;
+        color: #5048da;
+        font-size: 16px;
+        letter-spacing: 0.03em;
+      }
+      label:not(.write) {
+        display: flex;
+        gap: 13px;
+        margin: 0 -8px;
+        padding: 6px 8px;
+        cursor: pointer;
+        border-radius: 7px;
+        align-items: baseline;
+      }
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      input[type='checkbox'] {
+        appearance: none;
+        align-self: flex-start;
+        margin: 4px 0 0 1px;
+        width: 17px;
+        height: 17px;
+        flex: none;
+        border: 1.6px solid #808fab;
+        border-radius: 4px;
+        display: grid;
+        place-items: center;
+      }
+      input[type='checkbox']:checked {
+        border-color: #4742cc;
+        color: #4742cc;
+      }
+      input[type='checkbox']:checked:before {
+        content: '';
+        display: block;
+        height: 9px;
+        width: 5px;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        transform: translateY(-1px) rotate(45deg);
+      }
+      input:focus-visible {
+        outline: 3px solid #5751f6;
+        outline-offset: 3px;
+      }
+      label:not(.write):has(:checked) {
+        background: #f3f5fe;
+      }
+      .line {
+        padding-top: 13px;
+        gap: 18px;
+      }
+      .write {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: baseline;
+        gap: 10px;
+        white-space: nowrap;
+        font-size: 14px;
+        color: #455675;
+        min-width: 0;
+      }
+      .write input {
+        padding: 2px 4px;
+        border: 0;
+        border-bottom: 1px solid #7483a0;
+        flex: 1;
+        min-width: 0;
+        background: white;
+      }
+      .line .write:last-child {
+        flex: 0 0 34%;
+      }
+      .wide {
+        margin-top: 12px;
+      }
+      .warning {
+        margin-top: 12px;
+        background: #fff8ea;
+        color: #784100;
+        padding: 11px 15px;
+        border-left: 3px solid #d68625;
+        border-radius: 0 9px 9px 0;
+        font-size: 14px;
+      }
+      code {
+        font:
+          600 0.96em Consolas,
+          monospace;
+      }
+      footer {
+        border-top: 1px solid #b8c1d4;
+        padding-top: 13px;
+        margin-top: 23px;
+      }
+      @media screen and (max-width: 700px) {
+        main {
+          border-radius: 0;
+          padding: 24px 20px;
+          margin: 0;
+        }
+        .line,
+        footer {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 6px;
+        }
+        h1 {
+          font-size: 27px;
+        }
+        header > span {
+          max-width: 9em;
+          text-align: right;
+        }
+        .write input {
+          width: 0;
+        }
+      }
+      @page {
+        size: A4;
+        margin: 13mm 15mm;
+      }
+      @media print {
+        html,
+        body,
+        main {
+          background: white;
+          margin: 0;
+          padding: 0;
+          max-width: none;
+          box-shadow: none;
+        }
+        body {
+          font-size: 10.5pt;
+          line-height: 1.48;
+          color: black;
+        }
+        h1 {
+          font-size: 21pt;
+          margin: 15px 0 6px;
+        }
+        h2 {
+          font-size: 13pt;
+          margin-top: 16px;
+        }
+        label:not(.write) {
+          padding-block: 5px;
+          margin-inline: 0;
+          padding-inline: 0;
+          break-inside: avoid;
+        }
+        .warning {
+          padding: 8px 10px;
+        }
+        input[type='checkbox'] {
+          margin-top: 2px;
+        }
+        footer {
+          font-size: 9pt;
+          margin-top: 20px;
+        }
+        header > span {
+          visibility: hidden;
+        }
+        input[type='checkbox']:checked:before {
+          border-color: black;
+        }
+        .write input {
+          width: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="35"
+            height="35"
+            aria-hidden="true"
+            viewBox="0 0 64 64"
+            fill="none"
+          >
+            <defs>
+              <linearGradient id="a" x1="43" y1="2" x2="12" y2="54" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#20c4fb" />
+                <stop offset=".52" stop-color="#3475ff" />
+                <stop offset="1" stop-color="#3426cb" />
+              </linearGradient>
+              <linearGradient id="b" x1="11" y1="53" x2="53" y2="27" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#3938ec" />
+                <stop offset=".65" stop-color="#6553ff" />
+                <stop offset="1" stop-color="#9571ff" />
+              </linearGradient>
+              <linearGradient id="c" x1="44" y1="6" x2="59" y2="25" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#40e9d2" />
+                <stop offset="1" stop-color="#019ef7" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M35.3 4.5a23.6 23.6 0 0 0-23.2 14L5 34.1C.3 45.4 7.5 58.8 21 59.3c6 .4 12.3-1.7 17.7-5.8l-15.4-7.3c-5.2 0-7.6-4.8-5.6-9.1l6.8-14.6a10.8 10.8 0 0 1 10.4-5.2l2.6.5a2 2 0 0 0 2.1-1.1l3.5-8.2a2.1 2.1 0 0 0-1.2-2.7 26 26 0 0 0-6.6-1.3Z"
+              fill="url(#a)"
+            />
+            <path
+              d="M11.1 55.2c4.7 3.6 11 5.2 17.8 4.2a24 24 0 0 0 19.3-14.1l6.3-14.2a2 2 0 0 0-1.5-2.8l-9.8-2.1a2 2 0 0 0-2.3 1.2L35 40.6a10.5 10.5 0 0 1-9.9 6.1H14.4c-5.1 0-8.9-3.1-10.6-7.5-.6 5.8 2.2 12.4 7.3 16Z"
+              fill="url(#b)"
+            />
+            <path
+              d="M52.1 3.9c.4-1.5 2.5-1.4 2.7.1 1.1 6.4 1.9 7.6 7 9.7a1.35 1.35 0 0 1-.1 2.6c-6.4 1.3-8.4 3-10.4 8.3-.5 1.3-2.4 1.2-2.6-.3-.9-5.9-1.8-7.2-7.1-9.4a1.35 1.35 0 0 1 .3-2.6c5.8-1.2 8.4-3.6 10.2-8.4Z"
+              fill="url(#c)"
+            /></svg
+          ><b>AppZero</b> 净空
+        </div>
+        <span>离线填写 · Ctrl+P 打印</span>
+      </header>
+      <h1>重装与换机核对表</h1>
+      <p class="lead">适用于重装 Windows、换硬盘或换电脑。软件由你安装，净空负责备份和恢复选中的资料。</p>
+      <section>
+        <h2><span>01</span>旧电脑上选好资料</h2>
+        <label
+          ><input type="checkbox" /><span
+            >我已退出相关软件，按 <b>Alt+9</b> 打开“搬家与备份”，选择了“重装系统或换机”。</span
+          ></label
+        >
+        <label
+          ><input type="checkbox" /><span
+            >已在“检查资料”后逐项勾选设置、预设、工程文件、游戏存档和所需的 MOD 资源。</span
+          ></label
+        >
+        <label
+          ><input type="checkbox" /><span
+            >已补充桌面、文档、自选目录和云端文件的本地副本，另行保存账号恢复方式和授权资料。</span
+          ></label
+        >
+        <label
+          ><input type="checkbox" /><span
+            >已创建
+            <code>.azpack</code>，在软件清单中检查了“仅清单、未选、跳过、未备份”。遗漏项已另行处理。</span
+          ></label
+        >
+      </section>
+      <section>
+        <h2><span>02</span>处理旧系统前，先证明备份能用</h2>
+        <label
+          ><input type="checkbox" /><span
+            >原包和补备包都保存在会保留的设备上，关键资料另有独立副本。密码单独保管。</span
+          ></label
+        >
+        <label
+          ><input type="checkbox" /><span
+            >从要带走的设备重新打开每份包，输入密码验包。选“试还原”，指定一个独立空目录。</span
+          ></label
+        >
+        <label
+          ><input type="checkbox" /><span
+            >已实际打开关键文档，比对配置和存档。试还原失败或漏项都已查明，明文副本妥善保存。</span
+          ></label
+        >
+        <div class="line">
+          <label class="write">保留的设备 <input type="text" maxlength="26" autocomplete="off" /></label>
+          <label class="write"
+            >已验包数 <input type="text" maxlength="6" inputmode="numeric" autocomplete="off"
+          /></label>
+        </div>
+        <p class="warning">
+          <b>如果只有 <code>.azlocal</code>，或唯一备份还在要清除的硬盘上，请先停下。</b>
+          同机保护依赖原用户。盘符不同也可能是同一块硬盘。“仅清单”只有软件信息，不能恢复资料。
+        </p>
+      </section>
+      <section>
+        <h2><span>03</span>新电脑上分批恢复</h2>
+        <label
+          ><input type="checkbox" /><span
+            >运行 AppZero.exe，按 <b>Ctrl+O</b> 打开自己的包。已按清单自行安装软件，退出后点“刷新匹配”。</span
+          ></label
+        >
+        <label
+          ><input type="checkbox" /><span
+            >已核对新旧位置和版本。遇到冲突先保留现有资料，必要时另存。未安装的软件留待以后。</span
+          ></label
+        >
+        <label
+          ><input type="checkbox" /><span
+            >已勾选要恢复的资料、核对“筛选外已选”并确认。已查看失败和未执行项，逐一处理。</span
+          ></label
+        >
+        <label
+          ><input type="checkbox" /><span
+            >已启动重要软件，检查设置、项目和存档。知道可以在“本机恢复记录与撤回”核查写入记录。</span
+          ></label
+        >
+        <label class="write wide"
+          >还要处理的事项 <input type="text" maxlength="35" autocomplete="off"
+        /></label>
+      </section>
+      <footer>
+        <span>此页不会读取或上传你的资料。请勿填写密码。请在关闭前打印留存。</span
+        ><span>AppZero　0.11.1</span>
+      </footer>
+    </main>
+  </body>
+</html>

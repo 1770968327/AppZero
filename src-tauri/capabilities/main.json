@@ -1,0 +1,11 @@
+{
+  "identifier": "main-only",
+  "description": "Local AppZero window. All filesystem changes go through validated native plans.",
+  "windows": ["main"],
+  "permissions":[
+    "core:default","core:window:allow-start-dragging","core:window:allow-minimize",
+    "core:window:allow-toggle-maximize","core:window:allow-close",
+    "core:window:allow-is-maximized","core:window:allow-set-theme",
+    "dialog:allow-open","dialog:allow-save","allow-request","allow-cancel-task","allow-set-exit-guard"
+  ]
+}

@@ -1,0 +1,106 @@
+.azm-toolbar,
+.azm-heading,
+.azm-options,
+.azm-path,
+.azm-destination,
+.azm-ack {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+}
+.azm-toolbar {
+  margin-bottom: 13px;
+  flex: none;
+}
+.azm-toolbar > strong,
+.azm-heading strong {
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+.azm-destination {
+  min-height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  color: var(--brand);
+  background: var(--faint);
+  padding: 5px 10px;
+  font-size: var(--text-xs);
+  transition: border-color 0.2s;
+}
+.azm-destination svg,
+.azm-ack button {
+  flex: none;
+}
+.azm-destination:hover {
+  border-color: var(--brand);
+}
+.azm-card {
+  padding: 17px 18px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.68;
+  overflow-wrap: anywhere;
+}
+.azm-heading,
+.azm-options {
+  flex-wrap: wrap;
+  row-gap: 7px;
+}
+.azm-heading strong {
+  margin-right: auto;
+}
+.azm-card p {
+  margin-top: 6px;
+  color: var(--body);
+  user-select: text;
+}
+.azm-paths {
+  padding: 9px 12px;
+  background: var(--light);
+  border-radius: 10px;
+  margin-top: 10px;
+}
+.azm-path {
+  line-height: 1.65;
+}
+.azm-path > span:first-child {
+  flex: none;
+  width: 5em;
+}
+.azm-path > span:nth-child(2) {
+  color: var(--ink);
+  flex: 1;
+  user-select: text;
+}
+.azm-card .note,
+.azm-options:not(:empty) {
+  margin-top: 12px;
+}
+.azm-card .azm-message {
+  color: var(--brand);
+}
+.azm-card summary {
+  cursor: pointer;
+  margin-top: 4px;
+}
+.azm-ack {
+  line-height: 1.5;
+  font-size: var(--text-xs);
+  padding: 9px 0;
+}
+@container (max-width:650px) {
+  .azm-toolbar {
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+  .azm-card {
+    padding: 12px;
+  }
+  .azm-paths {
+    padding: 7px 9px;
+  }
+}

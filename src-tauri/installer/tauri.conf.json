@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "AppZero Setup",
+  "version": "0.11.1",
+  "mainBinaryName": "AppZeroSetup",
+  "identifier": "cn.appzero.setup",
+  "build": {"frontendDist": "../../out/staging/installer-ui"},
+  "app": {
+    "windows": [{
+      "label": "main", "title": "AppZero 净空 · 安装程序", "center": true, "visible": false,
+      "width": 820, "height": 514, "resizable": false, "maximizable": false, "preventOverflow":true,
+      "dragDropEnabled":false, "decorations": false, "shadow": true, "backgroundColor":"#f5f7fc"
+    }],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; script-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    }
+  },
+  "bundle": {"active": false, "icon": ["../icons/32x32.png","../icons/icon.ico"]}
+}

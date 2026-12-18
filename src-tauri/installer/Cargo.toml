@@ -1,0 +1,36 @@
+[package]
+name = "appzero-setup"
+version = "0.11.1"
+description = "AppZero 净空 · 安装程序"
+authors = ["AppZero"]
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "AppZeroSetup"
+path = "src/main.rs"
+required-features = ["payload"]
+
+[features]
+payload = []
+# Distinct MSI identity and shortcut locations. Not used for shipped builds.
+setup-lab = ["payload"]
+
+[build-dependencies]
+tauri-build = { version = "2" }
+
+[dependencies]
+tauri = { version = "2" }
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
+anyhow = "1"
+dirs = "6"
+serde = {version="1", features=["derive"]}
+serde_json = "1"
+sha2 = "0.10"
+uuid = {version="1", features=["v4"]}
+windows = { version="0.62", features = [
+ "Win32_Foundation", "Win32_Storage_FileSystem", "Win32_UI_WindowsAndMessaging",
+ "Win32_System_ApplicationInstallationAndServicing", "Win32_UI_Shell",
+ "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_WinRT", "Win32_System_SystemInformation"
+] }
