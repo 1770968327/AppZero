@@ -924,10 +924,12 @@ export default function Videos() {
           initial={panel}
           close={close}
           reload={reload}
-          onDone={(res) => {
+          onDone={(res, scanNow) => {
             previewCache.clear()
             replace(res)
-            exit()
+            if (!scanNow) return exit()
+            reset()
+            void startSearch(res.config.sources.length ? 'custom' : 'quick')
           }}
         />
       )}

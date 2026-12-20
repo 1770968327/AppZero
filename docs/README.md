@@ -2,7 +2,7 @@
 
 [返回首页](../README.md) · [迁移演练图解](#迁移演练图解) · [工作流程](#工作流程) · [快捷键与入口](#快捷键与入口)
 
-面向 Windows 10 / 11 x64 的软件维护、卸载和资料迁移工具。当前为 **0.11.1 预览版**。主程序为 `AppZero.exe`，可直接运行，也可通过独立的安装程序部署。界面、图标、字体和 SQLite 已内置，需要 [Microsoft Edge WebView2 Runtime](https://learn.microsoft.com/zh-cn/microsoft-edge/webview2/concepts/distribution)。程序尚未签名，推荐先在可还原的测试环境中验证实际卸载。
+面向 Windows 10 / 11 x64 的软件维护、卸载和资料迁移工具。当前为 **0.11.2 预览版**。主程序为 `AppZero.exe`，可直接运行，也可通过独立的安装程序部署。界面、图标、字体和 SQLite 已内置，需要 [Microsoft Edge WebView2 Runtime](https://learn.microsoft.com/zh-cn/microsoft-edge/webview2/concepts/distribution)。程序尚未签名，推荐先在可还原的测试环境中验证实际卸载。
 
 **退出程序**　 空闲时点右上角 **×** 或按 **Alt+F4** 即可退出。卸载、备份、恢复等操作期间会提示先完成或停止任务。跟踪安装时可以选择“保存并退出”，取消会保留当前跟踪。只有主动选择“收起到托盘”才会隐藏窗口继续跟踪。
 

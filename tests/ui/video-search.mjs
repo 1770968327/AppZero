@@ -15,7 +15,8 @@ await scenario(
     const clip = process.env.APPZERO_VIDEO_TEST
       ? await readFile(process.env.APPZERO_VIDEO_TEST)
       : Buffer.from('partial')
-    const count = 1600
+    // Tiny placeholder files must keep the worker busy through the first progress update and pause.
+    const count = process.env.APPZERO_VIDEO_TEST ? 1600 : 6400
     for (let base = 0; base < count; base += 40)
       await Promise.all(
         Array.from({ length: 40 }, (_, n) =>
@@ -93,6 +94,16 @@ await scenario(
     await btn('继续上次扫描', bar).waitFor()
     await p.locator('.drop-zone').waitFor()
     await shot('vs-saved')
+    const progress = (await list()).resume
+    await click('扫描范围')
+    await click('保存并立即扫描')
+    const prompt = p.getByRole('alertdialog')
+    await btn('保存并重新扫描', prompt).waitFor()
+    await click('取消', prompt)
+    await prompt.waitFor({ state: 'hidden' })
+    await close()
+    assert.deepEqual((await list()).resume, progress)
+    assert.equal((await status()).id, stopped.id)
     const scroller = p.locator('.vm-table .vlist')
     const visibleTop = () =>
       scroller.evaluate(

@@ -25,6 +25,78 @@ function synthetic() {
   return Buffer.concat([make('ftyp', 8), meta, make('mdat', 400)])
 }
 await scenario(
+  name + '-scope',
+  async ({ p, info, requests, navigate, click, btn, dlg, call, ops, shot }) => {
+    p.setDefaultTimeout(15000)
+    assert.match(info.root, /\\AppZeroLab-[a-f0-9]{32}$/)
+    const custom = join(info.root, 'User', '移动磁盘')
+    const videos = join(info.root, 'User', 'Videos')
+    await mkdir(custom, { recursive: true })
+    await mkdir(videos, { recursive: true })
+    await writeFile(join(custom, '自选录像.mp4'), synthetic())
+    await writeFile(join(videos, '默认录像.mp4'), synthetic())
+
+    await navigate('视频管理')
+    await click('扫描范围')
+    await btn('保存设置', dlg).waitFor()
+    requests.push(join(custom, '不存在的目录'))
+    await click('添加目录', dlg)
+    await click('保存并立即扫描', dlg)
+    await p.getByText('请选取存在且不同的本地目录').waitFor()
+    assert.equal(ops.includes('videoScanStart'), false)
+    assert.deepEqual((await call({ op: 'videoList' })).config.sources, [])
+    await click('移除目录', dlg)
+    requests.push(custom)
+    await click('添加目录', dlg)
+    await btn('移除目录', dlg).waitFor()
+    await click('保存并立即扫描', dlg)
+    await btn('查看 自选录像.mp4').waitFor()
+    await btn('扫描视频').waitFor()
+    const selected = await call({ op: 'videoList' })
+    assert.deepEqual(
+      selected.config.sources.map((s) => s.path),
+      [custom],
+    )
+    assert.equal(selected.catalog.scope, 'custom')
+    assert.deepEqual(
+      selected.catalog.items.map((v) => v.path),
+      [join(custom, '自选录像.mp4')],
+    )
+
+    await p.locator('.toast').filter({ hasText: '找到 1 个视频' }).waitFor({ state: 'hidden' })
+    await click('扫描范围')
+    const footer = dlg.locator('.modal-foot')
+    assert(await footer.evaluate((el) => el.scrollWidth <= el.clientWidth))
+    await shot(name + '-scope')
+    await click('移除目录', dlg)
+    await click('保存并立即扫描', dlg)
+    await btn('查看 默认录像.mp4').waitFor()
+    await btn('扫描视频').waitFor()
+    const automatic = await call({ op: 'videoList' })
+    assert.deepEqual(automatic.config.sources, [])
+    assert.equal(automatic.catalog.scope, 'quick')
+    assert(automatic.catalog.items.some((v) => v.path === join(videos, '默认录像.mp4')))
+
+    await click('扫描范围')
+    requests.push(custom)
+    await click('添加目录', dlg)
+    await btn('移除目录', dlg).waitFor()
+    await click('保存设置', dlg)
+    await dlg.waitFor({ state: 'hidden' })
+    const saved = await call({ op: 'videoList' })
+    assert.deepEqual(
+      saved.config.sources.map((s) => s.path),
+      [custom],
+    )
+    assert.deepEqual(
+      ops.filter((op) => op === 'videoConfig' || op === 'videoScanStart'),
+      ['videoConfig', 'videoConfig', 'videoScanStart', 'videoConfig', 'videoScanStart', 'videoConfig'],
+    )
+  },
+  { viewport: small ? { width: 850, height: 480 } : undefined, nativeScrollbars: true, redactPaths: true },
+)
+
+await scenario(
   name,
   async ({
     p,

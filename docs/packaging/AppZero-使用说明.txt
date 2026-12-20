@@ -1,4 +1,4 @@
-AppZero · 净空 0.11.1
+AppZero · 净空 0.11.2
 Windows 10 / 11 x64　|　预览版
 
 准备重装时，可打开 docs 文件夹内的 AppZero-重装核对表.html，离线勾选并打印，关闭前请自行留存。

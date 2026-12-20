@@ -5,7 +5,7 @@ resolver="3"
 
 [package]
 name = "appzero"
-version = "0.11.1"
+version = "0.11.2"
 description = "AppZero 净空 · 软件管理与安全清理"
 authors = ["AppZero"]
 default-run = "AppZero"

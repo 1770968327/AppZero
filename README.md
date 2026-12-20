@@ -4,7 +4,9 @@
 
 **[下载安装程序 · EXE](https://github.com/1770968327/AppZero/releases/latest/download/AppZero-Setup-x64.exe)**　·　[便携版 · ZIP](https://github.com/1770968327/AppZero/releases/latest/download/AppZero-x64-portable.zip)　·　[全部版本与源码](https://github.com/1770968327/AppZero/releases)　·　[SHA-256 校验值](https://github.com/1770968327/AppZero/releases/latest/download/SHA256SUMS.txt)
 
-**0.11.1 预览版** · [使用手册](./docs/README.md) · [迁移与换盘](./docs/AppZero-迁移与换盘.md) · [33 项功能与限制](./docs/AppZero-功能核对.md) · [验收报告](./docs/reports/AppZero-验收报告.md)
+**0.11.2 预览版** · [使用手册](./docs/README.md) · [迁移与换盘](./docs/AppZero-迁移与换盘.md) · [33 项功能与限制](./docs/AppZero-功能核对.md) · [验收报告](./docs/reports/AppZero-验收报告.md)
+
+**[v0.11.2 更新](https://github.com/1770968327/AppZero/releases/tag/v0.11.2)**　进入 **视频管理 → 扫描范围**，添加存放视频的文件夹，点击 **保存并立即扫描**，就能直接查找这些目录中的视频。
 
 ## 第一次使用
 
@@ -28,7 +30,12 @@
 
 ## 视频管理
 
-在 **游戏与 MOD** 下方进入 **视频管理**，或按 **Alt+0**。点 **智能扫描**，按 **Esc** 转入后台。可在侧栏暂停、继续或停止并保留结果。按 **F5** 续扫或增量更新。微信、QQ 视频可按账号和月份复制，普通视频保留原位置。自动收纳默认关闭，仅在净空运行时生效。[查看扫描、查重与撤回说明](./docs/AppZero-视频管理.md)
+按 **Alt+0** 打开 **视频管理**。如果视频没有出现在列表中，打开 **扫描范围 → 添加目录**，选中实际存放视频的文件夹。窗口底部有两个保存选项。
+
+- **保存并立即扫描** 会扫描所选目录，完成后仅显示这些目录中的视频。未添加目录时会启动智能扫描。如果上次扫描尚未完成，程序会先询问是否替换进度，取消即可保留原进度。
+- **保存设置** 只保存范围，稍后可通过右上角的扫描按钮启动扫描。
+
+扫描时按 **Esc** 转入后台，可在侧栏暂停、继续或停止并保留结果。按 **F5** 续扫或增量更新。微信、QQ 视频可按账号和月份复制，普通视频保留原位置。自动收纳默认关闭，仅在净空运行时生效。[查看扫描、查重与撤回说明](./docs/AppZero-视频管理.md)
 
 ## 准备重装或换盘
 

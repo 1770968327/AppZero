@@ -1,6 +1,6 @@
 [package]
 name = "appzero-setup"
-version = "0.11.1"
+version = "0.11.2"
 description = "AppZero 净空 · 安装程序"
 authors = ["AppZero"]
 edition = "2024"

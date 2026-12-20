@@ -10,6 +10,7 @@ import {
   FolderOutput,
   Clapperboard,
   EyeOff,
+  ScanSearch,
 } from 'lucide-react'
 import { open } from '@tauri-apps/plugin-dialog'
 import { Button, IconButton, Input, Modal, Note, Tabs, Toggle, Checkbox } from '@/components/common'
@@ -28,7 +29,7 @@ export default function Options({
   initial: Panel
   close: () => void
   reload: () => Promise<void>
-  onDone: (res: Data) => void
+  onDone: (res: Data, scanNow: boolean) => void
 }) {
   const [tab, change] = useState(initial)
   const [draft, edit] = useState<Config>(data.config)
@@ -46,18 +47,20 @@ export default function Options({
     else if (!draft.sources.some((s) => s.path === p))
       patch({ sources: [...draft.sources, { path: p, kind: 'detect', account: '' }] })
   }
-  const save = async () => {
+  const save = async (scanNow: boolean) => {
     const scopeChanged =
       JSON.stringify(draft.sources) !== JSON.stringify(data.config.sources) ||
       JSON.stringify(draft.hidden) !== JSON.stringify(data.config.hidden) ||
       draft.destination !== data.config.destination
     if (
       data.catalog.resume &&
-      scopeChanged &&
+      (scopeChanged || scanNow) &&
       !(await ask(
-        '更改查找范围？',
-        '保存后上次的扫描进度会重置。已收录的文件会保留，排除目录中的视频将从列表隐藏。',
-        '保存并重置进度',
+        scanNow ? '重新扫描？' : '更改查找范围？',
+        scanNow
+          ? '新任务将替换上次的扫描进度。原视频文件不受影响。'
+          : '保存后上次的扫描进度会重置。已收录的文件会保留，排除目录中的视频将从列表隐藏。',
+        scanNow ? '保存并重新扫描' : '保存并重置进度',
       ))
     )
       return
@@ -93,9 +96,9 @@ export default function Options({
       false,
     )
     if (res) {
-      onDone(res)
       close()
-      toast('设置已保存。更改扫描范围后，请重新扫描。')
+      onDone(res, scanNow)
+      if (!scanNow) toast(scopeChanged ? '设置已保存。请重新扫描以应用新范围。' : '设置已保存')
     }
   }
   const transfer = async (write: boolean) => {
@@ -199,10 +202,25 @@ export default function Options({
       close={close}
       footer={
         <>
+          {tab === 'scope' && (
+            <span className="mr-auto muted text-xs" aria-live="polite">
+              {draft.sources.length
+                ? `扫描后仅显示所选 ${draft.sources.length} 个目录中的视频`
+                : '未添加目录，将使用智能扫描'}
+            </span>
+          )}
           <Button variant="outline" onClick={close}>
             取消
           </Button>
-          <Button onClick={save}>保存设置</Button>
+          <Button variant={tab === 'scope' ? 'outline' : 'default'} onClick={() => save(false)}>
+            保存设置
+          </Button>
+          {tab === 'scope' && (
+            <Button onClick={() => save(true)}>
+              <ScanSearch />
+              保存并立即扫描
+            </Button>
+          )}
         </>
       }
     >
