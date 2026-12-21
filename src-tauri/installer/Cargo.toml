@@ -3,6 +3,7 @@ name = "appzero-setup"
 version = "0.11.2"
 description = "AppZero 净空 · 安装程序"
 authors = ["AppZero"]
+license-file = "../../LICENSE"
 edition = "2024"
 publish = false
 

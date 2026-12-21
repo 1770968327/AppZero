@@ -49,9 +49,11 @@
 
 想先熟悉流程，可以解压 `AppZero-Migration-Demo.zip`，按[七步图解](./docs/README.md#迁移演练图解)用三份示例文件练习试还原和撤回。[增强跟踪组件](./docs/AppZero-跟踪组件.md)单独提供，默认不安装。
 
-## 开源许可
+## 项目许可
 
-Copyright © 2026 AppZero contributors. AppZero 的程序代码采用 [GNU GPL 第 3 版](./LICENSE)（`GPL-3.0-only`），不提供担保。对应版本的源码、依赖锁文件及构建脚本可在 [GitHub Releases](https://github.com/1770968327/AppZero/releases) 下载。第三方组件和字体沿用各自的许可证，发行包内附 `THIRD-PARTY-NOTICES.txt`。
+本仓库当前的 AppZero 原创代码和文档采用 [MIT + NO CLAUDE（MITNC-1.0）](./LICENSE)。符合条件的使用者可以修改、商用和再分发。分发时须保留版权和许可声明，并遵守第 2 条对 Anthropic、其关联方及其他指定主体的排除条款。AppZero 公开源代码，这项限制使其不符合 [OSI 开源定义第 5 条](https://opensource.org/osd)。
+
+已发布的 [v0.11.1](https://github.com/1770968327/AppZero/blob/v0.11.1/LICENSE) 和 [v0.11.2](https://github.com/1770968327/AppZero/blob/v0.11.2/LICENSE) 仍按各自随附的 GPL-3.0-only 授权。第三方代码、组件和字体沿用各自的许可证，详见发行包内的 `THIRD-PARTY-NOTICES.txt`。
 
 <!-- source-only -->
 

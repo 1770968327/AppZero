@@ -8,6 +8,7 @@ name = "appzero"
 version = "0.11.2"
 description = "AppZero 净空 · 软件管理与安全清理"
 authors = ["AppZero"]
+license-file = "../LICENSE"
 default-run = "AppZero"
 edition = "2024"
 publish = false

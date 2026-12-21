@@ -130,7 +130,7 @@ node tests/ui/installer.mjs --preview
 
 安装包使用[当前用户安装上下文](https://learn.microsoft.com/en-us/windows/win32/msi/installation-context)。升级系列标识保持不变，产品标识随版本号变化，由 [Upgrade 表](https://learn.microsoft.com/en-us/windows/win32/msi/upgrade-table)识别旧版。`-Upgrade` 使用旧版本号标记的测试包验证升级，文件内容仍为当前应用样本。
 
-通过 `tools/build.ps1` 发布时，如果应用、安装器、跟踪组件或依赖有变化，脚本自动递增版本号的第三段。发布功能版本时可以先在 `package.json` 指定更高的三段式版本，脚本会沿用它。重复构建同一份代码、只改文档或测试、单独打包都不会改变版本号。
+通过 `tools/build.ps1` 发布时，如果应用、安装器、跟踪组件、依赖或根目录的 `LICENSE` 有变化，脚本自动递增版本号的第三段。发布功能版本时可以先在 `package.json` 指定更高的三段式版本，脚本会沿用它。重复构建同一份代码、只改文档或测试、单独打包都不会改变版本号。
 
 发布脚本会同步三个 Cargo 清单、锁文件、两个 Tauri 配置和随包说明。程序复制并校验成功后，`tools/release-state.json` 记录版本和输入摘要。保留这份文件以便下次对比。验收记录按实际测试版本另写。只分发 `out/AppZero-Setup-x64.exe`，不要分发 `out/staging/installer/` 中间文件或 `.checks/` 的测试程序。安装程序会检查内嵌 MSI 和落地程序摘要。当前构建未签名。
 
@@ -165,4 +165,6 @@ node tests/ui/installer.mjs --preview
 
 完成发布构建和打包后，在根目录运行 `.\tools\github-assets.ps1`。脚本核对版本、程序、安装包及许可证，在 `out/staging/github/v<版本号>/` 中生成安装程序、便携包、源码包、增强跟踪组件、迁移演练包和对应的 `SHA256SUMS.txt`。这一步只整理本地文件。
 
-发布时请让标签指向与源码包一致的提交，沿用 `v主版本.次版本.修订号` 格式。将该目录中的六个文件附在同一个 Release 中，保留原始文件名供首页下载链接使用。公开前核对草稿中的下载文件、更新日志和签名状态。源码由 [GPL 第 3 版](../LICENSE) 授权，安装目录内的 `THIRD-PARTY-NOTICES.txt` 同时含有主程序许可全文、版本源码链接和各组件声明。
+发布时请让标签指向与源码包一致的提交，沿用 `v主版本.次版本.修订号` 格式。将该目录中的六个文件附在同一个 Release 中，保留原始文件名供首页下载链接使用。公开前核对草稿中的下载文件、更新日志和签名状态。
+
+AppZero 的原创部分使用 [MITNC-1.0](../LICENSE)（`LicenseRef-MITNC-1.0`）。发布说明请使用“源码公开”，并链接到对应标签下的 `LICENSE`。安装目录中的 `THIRD-PARTY-NOTICES.txt` 包含项目许可全文、版本源码链接和各组件声明。便携包、跟踪组件包及源码包还会单独附上 `LICENSE`。历史发行包保留原许可。

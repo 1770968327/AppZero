@@ -104,12 +104,12 @@ console.log('Notices', packages.size, 'texts', texts.size, 'without local text',
 if (missing.length)
   throw Error('Missing licenses: ' + missing.map(([id, d]) => id + ' (' + d.spdx + ')').join(', '))
 const appLicense = get('LICENSE')
-if (!appLicense.includes('Version 3, 29 June 2007') || !appLicense.includes('END OF TERMS AND CONDITIONS'))
-  throw Error('Missing GPL v3 text for AppZero')
+// the-shop/mitnc LICENSE (blob 52c7eee9), with the AppZero copyright line.
+const appLicenseHash = 'd582e9f3f6a4821ac99dc8ad5d5a026d154f025363bb86fb138ad059a49fca60'
+if (createHash('sha256').update(appLicense).digest('hex') !== appLicenseHash)
+  throw Error('AppZero MITNC-1.0 license is missing or changed. Check LICENSE before packaging.')
 const heading = `AppZero · 净空  ${root.version}
-Copyright (C) 2026 AppZero contributors
-AppZero is free software distributed under the GNU General Public License,
-version 3 only (GPL-3.0-only), without any warranty. The full text follows.
+AppZero 原创部分许可 / License for original AppZero materials
 对应版本源码 / Corresponding source and build scripts
 https://github.com/1770968327/AppZero/releases/tag/v${root.version}
 

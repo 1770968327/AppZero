@@ -1,6 +1,7 @@
 [package]
 name = "appzero-trace"
 version = "0.11.2"
+license-file = "../../LICENSE"
 edition = "2024"
 publish = false
 description = "On-demand installation evidence for AppZero"

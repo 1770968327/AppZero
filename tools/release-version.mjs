@@ -17,6 +17,7 @@ const configs = ['src-tauri/tauri.conf.json', 'src-tauri/installer/tauri.conf.js
 
 function fingerprint() {
   const files = [
+    'LICENSE',
     'index.html',
     'package.json',
     'pnpm-lock.yaml',

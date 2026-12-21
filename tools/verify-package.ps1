@@ -52,7 +52,7 @@ try {
     $notices='out/staging/THIRD-PARTY-NOTICES.txt'
     $text=(Get-Content -LiteralPath $notices -Encoding utf8 -Raw).Replace("`r`n","`n")
     $license=(Get-Content -LiteralPath LICENSE -Encoding utf8 -Raw).Replace("`r`n","`n").Trim()
-    if (!$license.Contains('Version 3, 29 June 2007') -or !$text.Contains($license) -or
+    if (!$license.Contains('SPDX-License-Identifier: LicenseRef-MITNC-1.0') -or !$text.Contains($license) -or
         !$text.Contains("https://github.com/1770968327/AppZero/releases/tag/v$version")) {throw 'Missing program license or source link'}
     $files[$notices]=(Get-FileHash -LiteralPath $notices).Hash.ToLowerInvariant()
     $files['LICENSE']=(Get-FileHash -LiteralPath LICENSE).Hash.ToLowerInvariant()
