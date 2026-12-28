@@ -213,7 +213,7 @@ impl Ticket {
             Operation::RestorePoint => {
                 confirm(
                     "请求 Windows 创建系统还原点",
-                    &["净空 · 软件操作前。Windows 可能复用已有还原点。".to_owned()],
+                    &["轻卸 · 软件操作前。Windows 可能复用已有还原点。".to_owned()],
                 )?;
                 let message = system_checkpoint()?;
                 db.log("point", "已请求系统还原点", &message, "", "ok")?;
@@ -414,7 +414,7 @@ fn system_checkpoint() -> Result<String> {
         dwRestorePtType: APPLICATION_UNINSTALL,
         ..Default::default()
     };
-    let desc = wide("AppZero · 净空软件操作前");
+    let desc = wide("AppZero · 轻卸软件操作前");
     let mut buffer = [0u16; 256];
     buffer[..desc.len()].copy_from_slice(&desc);
     info.szDescription = buffer;

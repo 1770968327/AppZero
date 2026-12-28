@@ -70,12 +70,7 @@ fn create(path: &Path) -> Result<Sc> {
         return Err(io::Error::last_os_error().into());
     }
     let handle = Sc(h);
-    let mut label =
-        wide("净空开始增强安装跟踪时按需运行，仅向发起跟踪的本机窗口传回安装进程事件。可停用或卸载。");
-    let description = SERVICE_DESCRIPTIONW { lpDescription: label.as_mut_ptr() };
-    if let Err(e) = unsafe {
-        ok(ChangeServiceConfig2W(h, SERVICE_CONFIG_DESCRIPTION, std::ptr::addr_of!(description).cast()))
-    } {
+    if let Err(e) = set_description(&handle) {
         unsafe {
             DeleteService(h);
         }
@@ -83,8 +78,21 @@ fn create(path: &Path) -> Result<Sc> {
     }
     Ok(handle)
 }
+fn set_description(service: &Sc) -> Result<()> {
+    let mut label =
+        wide("轻卸开始增强安装跟踪时按需运行，仅向发起跟踪的本机窗口传回安装进程事件。可停用或卸载。");
+    let description = SERVICE_DESCRIPTIONW { lpDescription: label.as_mut_ptr() };
+    unsafe {
+        ok(ChangeServiceConfig2W(
+            service.0,
+            SERVICE_CONFIG_DESCRIPTION,
+            std::ptr::addr_of!(description).cast(),
+        ))
+    }
+}
 fn update(service: &Sc, mode: u32, exe: Option<&Path>) -> Result<()> {
     let cmd = exe.map(|p| wide(&command(p)));
+    let title = exe.map(|_| wide(TITLE));
     unsafe {
         ok(ChangeServiceConfigW(
             service.0,
@@ -97,7 +105,7 @@ fn update(service: &Sc, mode: u32, exe: Option<&Path>) -> Result<()> {
             null(),
             null(),
             null(),
-            null(),
+            title.as_ref().map_or(null(), |s| s.as_ptr()),
         ))
     }
 }
@@ -216,6 +224,7 @@ fn install(s: &Status, hash: &str) -> Result<()> {
             }
         } else {
             let service = query(s, SERVICE_CHANGE_CONFIG)?;
+            set_description(&service)?;
             update(&service, SERVICE_NO_CHANGE, Some(&dest))?;
             if let Err(e) = registration(&dest) {
                 update(&service, SERVICE_NO_CHANGE, Some(&s.path))?;
@@ -257,16 +266,16 @@ pub fn alert(msg: &str) {
 pub fn execute(args: &[String]) -> Result<()> {
     let mode = args.first().map(String::as_str).unwrap_or_default();
     if !matches!(mode, "--install" | "--disable" | "--enable" | "--remove" | "--session") {
-        alert("这是净空的可选跟踪服务。请在 AppZero 主程序的安装跟踪页面选择组件并确认安装。");
+        alert("这是轻卸的可选跟踪服务。请在 AppZero 主程序的安装跟踪页面选择组件并确认安装。");
         return Ok(());
     }
     let self_path = env::current_exe()?;
     let s = status()?;
     if mode != "--install" {
-        ensure!(s.path == self_path, "只能管理已安装的净空跟踪组件")
+        ensure!(s.path == self_path, "只能管理已安装的轻卸跟踪组件")
     }
     if unsafe { IsUserAnAdmin() } == 0 {
-        ensure!(mode == "--remove", "需要 Windows 管理员同意，请从净空重新操作");
+        ensure!(mode == "--remove", "需要 Windows 管理员同意，请从轻卸重新操作");
         let h = unsafe {
             ShellExecuteW(
                 null_mut(),
@@ -303,7 +312,7 @@ pub fn execute(args: &[String]) -> Result<()> {
             ensure!(args.get(1) == Some(&hash), "文件与主程序确认的组件摘要不一致");
             ensure!(
                 approved(&format!(
-                    "安装或更新净空跟踪组件 {VERSION}？\n\n会向 {} 写入服务，按需运行。跟踪期间记录所选安装进程树的程序名、文件与登记路径和时间。文件内容和登记原值不会写入记录。拔出便携盘后服务仍在。可在已安装的应用中卸载。",
+                    "安装或更新轻卸跟踪组件 {VERSION}？\n\n会向 {} 写入服务，按需运行。跟踪期间记录所选安装进程树的程序名、文件与登记路径和时间。文件内容和登记原值不会写入记录。拔出便携盘后服务仍在。可在已安装的应用中卸载。",
                     folder()?.display()
                 )),
                 "用户已取消"
@@ -317,7 +326,7 @@ pub fn execute(args: &[String]) -> Result<()> {
         "--remove" => {
             ensure!(
                 approved(
-                    "要卸载净空安装跟踪服务吗？\n将保留本机跟踪历史、恢复中心和迁移包。仍在使用的组件文件会在重启后移除。"
+                    "要卸载轻卸安装跟踪服务吗？\n将保留本机跟踪历史、恢复中心和迁移包。仍在使用的组件文件会在重启后移除。"
                 ),
                 "用户已取消"
             );

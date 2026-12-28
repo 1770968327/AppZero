@@ -63,7 +63,7 @@ pub fn tray(app: &AppHandle, hide: bool) -> Result<()> {
         let menu = Menu::with_items(app, &[&view, &finish])?;
         let icon = app.default_window_icon().context("找不到程序图标")?.clone();
         TrayIconBuilder::with_id("trace")
-            .tooltip("AppZero · 正在跟踪安装")
+            .tooltip("AppZero 轻卸 · 正在跟踪安装")
             .icon(icon)
             .menu(&menu)
             .show_menu_on_left_click(false)
@@ -94,17 +94,20 @@ const KEYS: [&str; 3] = [
     r"HKCU\Software\Classes\Directory\shell\AppZero.Inspect",
 ];
 fn definition(index: usize, exe: &str) -> Tree {
+    branded_menu(index, exe, "轻卸")
+}
+fn branded_menu(index: usize, exe: &str, name: &str) -> Tree {
     let mut tree = Tree::default();
     let mut cmd = Tree::default();
     let (label, arg) = if index == 3 {
-        ("用净空查文件归属", "--inspect")
+        (format!("用{name}查文件归属"), "--inspect")
     } else if index == 2 {
-        ("使用净空识别软件", "--inspect")
+        (format!("使用{name}识别软件"), "--inspect")
     } else {
-        ("使用净空跟踪安装", "--track-install")
+        (format!("使用{name}跟踪安装"), "--track-install")
     };
     let value = |s: &str| Value::from_raw(s.to_reg_value());
-    tree.values.insert("".into(), value(label));
+    tree.values.insert("".into(), value(&label));
     tree.values.insert("Icon".into(), value(&format!(r#""{exe}",0"#)));
     tree.values.insert("AppZeroOwner".into(), value(exe));
     cmd.values.insert("".into(), value(&format!(r#""{exe}" {arg} "%1""#)));
@@ -119,16 +122,21 @@ pub struct Integration {
     location: String,
 }
 const DIRECTORY_MENU: &str = r"HKCU\Software\Classes\Directory\shell\AppZero.FileOwner";
-fn stale(index: usize, prior: &Tree) -> bool {
+fn repairable_menu(index: usize, prior: &Tree, current: &str) -> bool {
     use winreg::types::FromRegValue;
     let Some(value) = prior.values.get("AppZeroOwner") else { return false };
     let Some(path) = value.raw().ok().and_then(|r| String::from_reg_value(&r).ok()) else { return false };
+    // The old label is repairable only when the entire registered menu still matches.
+    let legacy = *prior == branded_menu(index, &path, "净空");
+    if path == current {
+        return legacy;
+    }
     let p = Path::new(&path);
     p.extension().is_some_and(|s| s.eq_ignore_ascii_case("exe"))
         && plain(p).is_ok()
         && p.ancestors().last().is_some_and(Path::is_dir)
         && matches!(p.try_exists(), Ok(false))
-        && *prior == definition(index, &path)
+        && (legacy || *prior == definition(index, &path))
 }
 pub fn integration(sys: &System, db: &Db, enable: Option<bool>) -> Result<Integration> {
     menus(sys, db, enable, false)
@@ -159,7 +167,7 @@ pub fn manage(sys: &System, db: &Db, enable: Option<bool>, files: bool, repair: 
             && *before != expected
         {
             mismatched = true;
-            can_fix &= stale(index, before)
+            can_fix &= repairable_menu(index, before, &path)
         }
         keys.push((*key, expected, existing));
     }
@@ -214,6 +222,27 @@ mod tests {
     use super::*;
     use crate::fixtures::Fixture;
     use std::fs;
+    #[test]
+    fn old_brand_menus_require_explicit_repair_and_exact_ownership() -> Result<()> {
+        let f = Fixture::new()?;
+        let sys = &f.sys;
+        let db = Db::open(sys)?;
+        let exe = text(env::current_exe()?);
+        for (files, key, index) in [(false, KEYS[0], 0), (true, FILE_MENU, 3)] {
+            let old = branded_menu(index, &exe, "净空");
+            registry::restore(sys, key, &old)?;
+            assert!(menus(sys, &db, None, files)?.repairable);
+            assert!(menus(sys, &db, Some(true), files).is_err());
+            assert_eq!(registry::snapshot(sys, key)?, old);
+            assert!(manage(sys, &db, Some(true), files, true)?.enabled);
+            assert_eq!(registry::snapshot(sys, key)?, definition(index, &exe));
+            menus(sys, &db, Some(false), files)?;
+        }
+        let mut changed = branded_menu(2, &exe, "净空");
+        changed.children.clear();
+        assert!(!repairable_menu(2, &changed, &exe));
+        Ok(())
+    }
     #[test]
     fn repair_only_a_complete_stale_menu_definition() -> Result<()> {
         let f = Fixture::new()?;

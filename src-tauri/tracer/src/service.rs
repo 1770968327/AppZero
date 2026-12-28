@@ -101,7 +101,7 @@ unsafe extern "system" fn entry(argc: u32, argv: *mut *mut u16) {
     }
     let out = (|| -> Result<()> {
         state(handle, SERVICE_RUNNING, 0)?;
-        ensure!(argc == 3 && !argv.is_null(), "必须从净空开始跟踪");
+        ensure!(argc == 3 && !argv.is_null(), "必须从轻卸开始跟踪");
         let token = unsafe { string(*argv.add(1))? };
         let pid = unsafe { string(*argv.add(2))? }.parse::<u32>()?;
         let mut channel = Pipe::connect(&token, pid)?;

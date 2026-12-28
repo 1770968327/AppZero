@@ -10,7 +10,7 @@ type State = ReturnType<typeof get>
 const busy = (s: State) => Boolean(s.queueRunning || s.busy || s.dialogBusy || s.confirm)
 
 function explain(s: State) {
-  if (s.confirm) return '请先确认或取消当前对话框，再退出净空'
+  if (s.confirm) return '请先确认或取消当前对话框，再退出轻卸'
   if (s.queueRunning) return '卸载队列尚未结束，请先完成队列或选择“停止后续”'
   if (s.busy?.canceling) return '正在安全停止，请稍后再退出'
   if (s.busy?.cancelable) return '请先点击“停止操作”，待任务停止后再退出'
@@ -80,7 +80,7 @@ export function attachExitGuard(stopBackground?: () => Promise<void> | undefined
       // A close can race the last UI update. Clear a stale guard without
       // scheduling an unattended exit after another operation starts.
       await sync(false)
-      toast('上一个操作已完成，现在可以退出净空')
+      toast('上一个操作已完成，现在可以退出轻卸')
       return
     }
     prompting = true

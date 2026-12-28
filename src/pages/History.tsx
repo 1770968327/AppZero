@@ -95,7 +95,7 @@ export default function HistoryPage() {
     <>
       <SectionHeader
         page="history"
-        subtitle="回看软件变化与净空的操作记录"
+        subtitle="回看软件变化与轻卸的操作记录"
         actions={
           <>
             <IconButton label="刷新记录" onClick={reload}>

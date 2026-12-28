@@ -1,4 +1,4 @@
-# 净空开发与发布
+# 轻卸开发与发布
 
 [项目首页](../README.md) · [使用手册](./README.md) · [验收记录](./reports/AppZero-验收报告.md)
 
@@ -89,7 +89,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --locked recycle::tests::windows
 
 原生实现位于 `src-tauri/src/recycle.rs`。枚举和属性读取参考微软的 [Shell 回收站示例](https://devblogs.microsoft.com/oldnewthing/20110831-00/?p=9763)。恢复与删除逐项调用 Shell 文件操作，传入的选项见 [IFileOperation 操作标志](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifileoperation-setoperationflags)。
 
-以下完整流程要求可交互的 Windows 会话。`-Native` 会把只读验收程序编译到 `src-tauri/target/release/`，之后先执行发布构建再打包。发布构建会更新根目录的 `AppZero.exe`，请先正常退出正在使用的净空。
+以下完整流程要求可交互的 Windows 会话。`-Native` 会把只读验收程序编译到 `src-tauri/target/release/`，之后先执行发布构建再打包。发布构建会更新根目录的 `AppZero.exe`，请先正常退出正在使用的轻卸。
 
 ```powershell
 # 完整回归、发布构建与归档
@@ -102,7 +102,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --locked recycle::tests::windows
 
 `test.ps1` 默认使用本机 Edge 或 Chrome，也可设置 `BROWSER_PATH`。`-Native` 运行单独的只读验收版本并在 `.checks` 保存本机截图，截图可能包含软件名称，不能打包分享。随后用隔离样本检查卸载确认、跟踪、取消和保存退出，并用真实 WebView2 窗口完成同机保护、恢复、撤回及原件摘要核对。`tests/windows/window-portable.ps1` 使用两套独立测试目录，调用 Windows 系统选择器完成加密包的创建和读回。系统临时目录在不同的本地盘时，可单独加 `-AcrossVolumes` 复测跨盘流程。测试用 `lab` 和 `acceptance` 功能默认关闭。
 
-`tests/windows/window-close.ps1` 在 Windows 图形会话中用交付程序检查标题栏、系统关闭、前台 Alt+F4 消息、最大化、最小化、设置页、快速退出以及从外部选择迁移包时的首次启动和重复启动。请先关闭手动打开的净空。测试只操作自己启动的窗口，按正常启动流程刷新本地清单，不运行卸载器。窗口测试需要带 UIAutomationClient 的 PowerShell 7.4 或以上版本。
+`tests/windows/window-close.ps1` 在 Windows 图形会话中用交付程序检查标题栏、系统关闭、前台 Alt+F4 消息、最大化、最小化、设置页、快速退出以及从外部选择迁移包时的首次启动和重复启动。请先关闭手动打开的轻卸。测试只操作自己启动的窗口，按正常启动流程刷新本地清单，不运行卸载器。窗口测试需要带 UIAutomationClient 的 PowerShell 7.4 或以上版本。
 
 隔离测试通过后，`.checks/drivers/current.sha256` 记录最近一次的驱动摘要。也可用 `APPZERO_LAB_HASH` 指定驱动摘要。执行 `node tests/migration/migrate-batch.mjs --extended` 复测 4,096 份小文件和 512 MiB 随机文件。大批次测试会占用临时目录所在磁盘，请预留足够空间。
 
@@ -110,7 +110,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --locked recycle::tests::windows
 
 ## 安装程序
 
-在 Windows x64 上用 PowerShell 7 构建。安装器复用主程序的 pnpm 和 Cargo 锁文件、Logo 及净空圆字库。Windows 自带的 `makecab.exe` 和 Windows Installer COM 接口负责生成按用户安装的 MSI，Tauri 外壳嵌入 MSI，用户只需运行一个 EXE。
+在 Windows x64 上用 PowerShell 7 构建。安装器复用主程序的 pnpm 和 Cargo 锁文件、Logo 及轻卸圆字库。Windows 自带的 `makecab.exe` 和 Windows Installer COM 接口负责生成按用户安装的 MSI，Tauri 外壳嵌入 MSI，用户只需运行一个 EXE。
 
 ```powershell
 # 此前须先完成主程序发布构建。完整打包时也会自动执行本步骤
@@ -155,7 +155,7 @@ node tests/ui/installer.mjs --preview
 ## 生成交付包
 
 1. 完整打包需要主程序、跟踪组件、第三方声明和演练包。`tools/build.ps1` 生成前三项。`tools/test.ps1` 会在演练包缺失时生成它。单独生成可在根目录执行 `cargo run --manifest-path src-tauri/Cargo.toml --locked --example portable_sample`，已有文件时生成器会拒绝覆盖。
-2. 按需运行 `python tools/build_fonts.py` 和 `node tools/type-preview.mjs`，准备可选的净空圆字体包。Python 依赖版本见[字体脚本](../tools/build_fonts.py)。录制视频还需要 FFmpeg，可将 `FFMPEG` 环境变量设为其可执行文件路径。`node tests/ui/preview.mjs` 使用隔离驱动生成界面预览，详情见[预览脚本](../tests/ui/preview.mjs)。
+2. 按需运行 `python tools/build_fonts.py` 和 `node tools/type-preview.mjs`，准备可选的轻卸圆字体包。Python 依赖版本见[字体脚本](../tools/build_fonts.py)。录制视频还需要 FFmpeg，可将 `FFMPEG` 环境变量设为其可执行文件路径。`node tests/ui/preview.mjs` 使用隔离驱动生成界面预览，详情见[预览脚本](../tests/ui/preview.mjs)。
 3. 运行 `.\tools\package.ps1`，随后执行 `.\tools\verify-package.ps1`。前者逐项比对打包文件，后者复核摘要、归档路径、版本、程序与服务配对关系及已知的本机路径。只打源码包时可直接运行 `.\tools\package.ps1 -SourceOnly`。
 4. `out/` 顶层只放 `AppZero-Setup-x64.exe`、成品 ZIP 和 `SHA256SUMS.txt`。视频和图片在 `out/previews/`，服务原件、字体、演练样本、便携包首页和授权清单在 `out/staging/`。不要把整个工作目录作为发布包。
 

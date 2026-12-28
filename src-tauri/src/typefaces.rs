@@ -73,7 +73,7 @@ pub fn list() -> Result<Vec<Typeface>> {
             }
             let old = SelectObject(dc, font.into());
             if !old.is_invalid() {
-                let han = contains(dc, "净空中文软件管理恢复设置");
+                let han = contains(dc, "轻卸中文软件管理恢复设置");
                 let latin = contains(dc, "AppZeroQWxb0123456789");
                 if han || latin {
                     result.push(Typeface { name, full, han, latin })

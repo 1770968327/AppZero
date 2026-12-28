@@ -73,7 +73,7 @@ fn command() -> Result<Value> {
     let exe = env::current_exe()?;
     plain(&exe)?;
     let cmd = format!(r#""{}" --review-locked"#, exe.display());
-    ensure!(cmd.encode_utf16().count() <= 260, "净空程序路径过长，可选择仅加入恢复中心");
+    ensure!(cmd.encode_utf16().count() <= 260, "轻卸程序路径过长，可选择仅加入恢复中心");
     Ok(Value::from_raw(cmd.to_reg_value()))
 }
 fn existing(s: &System) -> Option<Value> {

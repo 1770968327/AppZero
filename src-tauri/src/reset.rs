@@ -120,7 +120,7 @@ pub fn rollback(rows: &mut [Outcome], vault: &Vault<'_>) {
 pub fn swap(sys: &System, db: &Db, id: &str, job: &Job) -> Result<String> {
     let vault = Vault { sys, db };
     let rec = vault.get(id)?;
-    ensure!(rec.info.kind == "setting" && rec.info.action == "isolate", "仅适用于净空重置的设置");
+    ensure!(rec.info.kind == "setting" && rec.info.action == "isolate", "仅适用于轻卸重置的设置");
     vault.verify(&rec, job)?;
     let apps = inventory::desktop(sys)?;
     let targets = apps.iter().filter(|a| a.name == rec.info.app && !a.protected()).collect::<Vec<_>>();

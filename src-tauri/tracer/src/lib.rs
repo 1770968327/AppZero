@@ -18,7 +18,7 @@ pub mod download;
 pub mod pipe;
 
 pub const SERVICE: &str = "AppZeroTrace";
-pub const TITLE: &str = "AppZero 净空 · 安装跟踪服务";
+pub const TITLE: &str = "AppZero 轻卸 · 安装跟踪服务";
 pub const ARP: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppZero.Trace";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const LIMIT: usize = 12000;

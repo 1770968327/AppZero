@@ -300,7 +300,7 @@ function Preview({ data: p }: { data: Plan }) {
       token &&
       (await ask(
         '停止等待当前卸载？',
-        '卸载器和子进程将继续运行。净空会暂停后续队列，跳过当前软件清理。请稍后刷新核对。',
+        '卸载器和子进程将继续运行。轻卸会暂停后续队列，跳过当前软件清理。请稍后刷新核对。',
         '停止等待',
       )) &&
       token === pending.current
@@ -357,7 +357,7 @@ function Preview({ data: p }: { data: Plan }) {
         <>
           <p>
             {count ? `将先备份 ${count} 项。备份失败时停止卸载。` : '未选择预先备份。'}原厂卸载器或 Windows
-            可能自行删除文件，净空只能恢复已备份的内容。
+            可能自行删除文件，轻卸只能恢复已备份的内容。
           </p>
           {!!risks.length && (
             <p className="warn-text break">
@@ -852,7 +852,7 @@ function Results({ data }: { data: ResultSet }) {
       !(await ask(
         '加入待复查？',
         notice
-          ? '将在下次登录时通过 Windows RunOnce 打开净空，请保留程序位置。届时需重新确认，文件不会自动删除。'
+          ? '将在下次登录时通过 Windows RunOnce 打开轻卸，请保留程序位置。届时需重新确认，文件不会自动删除。'
           : '在恢复中心保存占用记录，稍后手动复查，不添加开机启动项。',
         '加入待复查',
       ))
@@ -870,7 +870,7 @@ function Results({ data }: { data: ResultSet }) {
       !ticket ||
       !(await ask(
         '仅重试需要管理员权限的项目？',
-        '净空将通过 Windows 请求一次授权，重新读取登记和文件状态。请在系统窗口中逐项核对，已完成的内容不会重复处理。',
+        '轻卸将通过 Windows 请求一次授权，重新读取登记和文件状态。请在系统窗口中逐项核对，已完成的内容不会重复处理。',
         '请求授权',
       ))
     )

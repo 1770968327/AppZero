@@ -247,7 +247,7 @@ impl Vault<'_> {
             plain(dir)?;
             ensure!(
                 dir.file_name().is_some_and(|v| v.eq_ignore_ascii_case(".AppZero-Vault")),
-                "请选择净空创建的 .AppZero-Vault 文件夹"
+                "请选择轻卸创建的 .AppZero-Vault 文件夹"
             );
             ensure!(!self.sys.is_lab() || within(dir, self.sys.home.parent().unwrap()), "测试范围外的文件夹");
             dir.to_owned()
@@ -345,9 +345,9 @@ impl Vault<'_> {
                 let source = Path::new(&original);
                 original = if r.info.kind == "link" {
                     let name = source.file_stem().context("快捷方式名称不可用")?.to_string_lossy();
-                    text(source.with_file_name(format!("{}.净空恢复-{}.lnk", name, &id[..6])))
+                    text(source.with_file_name(format!("{}.轻卸恢复-{}.lnk", name, &id[..6])))
                 } else {
-                    format!("{}.净空恢复-{}", original, &id[..6])
+                    format!("{}.轻卸恢复-{}", original, &id[..6])
                 };
             }
             let target = Path::new(&original);

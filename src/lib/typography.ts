@@ -39,7 +39,7 @@ function useChoice(face: FontOption, latin: boolean) {
         root.style.setProperty(style, family + ',' + round)
       })
       .catch(() => {
-        if (!dead) toast('无法使用 ' + face.name + '，已回退至净空圆', true)
+        if (!dead) toast('无法使用 ' + face.name + '，已回退至轻卸圆', true)
       })
     return () => {
       dead = true

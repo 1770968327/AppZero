@@ -78,7 +78,7 @@ export default function Vault() {
     if (
       await ask(
         '移除这条复查记录？',
-        '文件和备份不受影响。全部复查记录移除后，也会取消净空添加的一次性登录提醒。',
+        '文件和备份不受影响。全部复查记录移除后，也会取消轻卸添加的一次性登录提醒。',
         '移除记录',
       )
     ) {
@@ -115,9 +115,9 @@ export default function Vault() {
         <>
           <p>
             {purge
-              ? '这些备份与隔离内容将永久删除，之后无法通过净空恢复。请先确认软件、存档和启动项不再需要这些内容。'
+              ? '这些备份与隔离内容将永久删除，之后无法通过轻卸恢复。请先确认软件、存档和启动项不再需要这些内容。'
               : mode === 'swapSetting'
-                ? '请先关闭软件。净空将核对并另存重新生成的配置，恢复选中的旧设置。新配置仍可从恢复中心找回。'
+                ? '请先关闭软件。轻卸将核对并另存重新生成的配置，恢复选中的旧设置。新配置仍可从恢复中心找回。'
                 : alternate
                   ? '将在原位置旁创建新副本，不覆盖现有文件。'
                   : '先校验内容再还原到原始位置。已存在的文件或登记不会被覆盖，冲突项将保留在恢复中心。'}
@@ -214,7 +214,7 @@ export default function Vault() {
     <>
       <SectionHeader
         page="vault"
-        subtitle="校验和还原净空备份的文件、注册表与启动项"
+        subtitle="校验和还原轻卸备份的文件、注册表与启动项"
         actions={
           <>
             <IconButton label="重新读取备份" onClick={reload} disabled={loading}>
@@ -435,7 +435,7 @@ export default function Vault() {
         ) : (
           <div key="foot" className="footline">
             <Lock size={14} />
-            恢复记录绑定当前 Windows 用户，移动净空前请保留本机数据和隔离目录。
+            恢复记录绑定当前 Windows 用户，移动轻卸前请保留本机数据和隔离目录。
           </div>
         )}
         {pendingView && (
@@ -498,7 +498,7 @@ export default function Vault() {
                 </div>
               ))}
             </div>
-            <Note>净空只恢复此记录覆盖的内容，不能自动重建原厂安装程序完成的全部改动。</Note>
+            <Note>轻卸只恢复此记录覆盖的内容，不能自动重建原厂安装程序完成的全部改动。</Note>
           </Modal>
         )}
       </AnimatePresence>

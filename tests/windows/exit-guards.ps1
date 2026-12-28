@@ -73,13 +73,13 @@ Find-LabControl '继续卸载' -Button | Out-Null
 Invoke-LabButton '取消'
 Invoke-LabButton '关闭'
 # A modal marks the outer live region aria-hidden until both dialogs close.
-Find-LabControl '请先确认或取消当前对话框，再退出净空' | Out-Null
+Find-LabControl '请先确认或取消当前对话框，再退出轻卸' | Out-Null
 Find-LabControl '查看 Prism Studio' -Button | Out-Null
 Write-Output 'PASS pending confirmation stayed open and was canceled'
 Invoke-LabButton '安装跟踪'
 Invoke-LabButton '手动跟踪'
 Find-LabControl '结束并保存' -Button | Out-Null
-Invoke-LabButton '退出净空'
+Invoke-LabButton '退出轻卸'
 Find-LabControl '保存并退出' -Button | Out-Null
 Request-LabClose
 Invoke-LabButton '取消'

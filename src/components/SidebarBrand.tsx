@@ -6,7 +6,12 @@ export function SidebarBrand() {
   const reduced = useReducedMotion()
   const animated = useAZ((s) => s.settings.motion) && !reduced
   return (
-    <motion.div className="logo-brand" data-tauri-drag-region whileHover={animated ? 'hover' : undefined}>
+    <motion.div
+      className="logo-brand"
+      title="AppZero · 轻卸"
+      data-tauri-drag-region
+      whileHover={animated ? 'hover' : undefined}
+    >
       <span className="brand-sky" aria-hidden="true">
         <motion.span
           className="brand-orbits"

@@ -32,7 +32,7 @@ await scenario(
       assert.equal(layout.base, size + 'px')
       assert.deepEqual(layout.clipped, [], size + 'px ' + layout.clipped.join(', '))
     }
-    for (const family of ['净空圆', '系统字体', '自定义']) {
+    for (const family of ['轻卸圆', '系统字体', '自定义']) {
       await navigate('偏好设置')
       await click(family)
       if (family === '自定义') {

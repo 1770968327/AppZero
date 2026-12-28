@@ -21,7 +21,7 @@ WEB = ROOT / 'src' / 'fonts'
 OUT = ROOT / 'out' / 'staging' / 'AppZero-Round'
 SRC = ROOT / '.tools' / 'fonts'
 FAMILY = 'AppZero Round'
-ZH = '净空圆'
+ZH = '轻卸圆'
 STAMP = 3859228800
 WEIGHTS = {400: ('Regular', '常规', 485, 87), 500: ('Medium', '中等', 605, 110), 700: ('Bold', '粗体', 795, 143)}
 SHAS = {
@@ -233,7 +233,7 @@ def face(weight):
     assert check['name'].getDebugName(1).startswith(FAMILY)
     assert len(set(check['hmtx'][check.getBestCmap()[c]][0] for c in range(48,58))) == 1
     assert any(rec.FeatureTag=='zero' for rec in check['GSUB'].table.FeatureList.FeatureRecord)
-    assert all(ord(c) in check.getBestCmap() for c in 'AppZero净空安装程序预演卸载恢复中心')
+    assert all(ord(c) in check.getBestCmap() for c in 'AppZero轻卸安装程序预演卸载恢复中心')
     print(name, len(check.getBestCmap()), 'web characters', target.stat().st_size, flush=True)
 
 

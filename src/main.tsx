@@ -244,7 +244,7 @@ function Titlebar({ dark }: { dark: boolean }) {
       >
         {max ? <Copy size={13} /> : <Square size={13} />}
       </button>
-      <button className="win-btn close-win" aria-label="退出净空" onClick={() => win?.close().catch(fail)}>
+      <button className="win-btn close-win" aria-label="退出轻卸" onClick={() => win?.close().catch(fail)}>
         <X size={17} />
       </button>
     </div>

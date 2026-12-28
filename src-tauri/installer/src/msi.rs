@@ -65,7 +65,7 @@ pub fn installed() -> Result<Option<Installed>> {
         if unsafe { MsiQueryProductStateW(id) } != INSTALLSTATE_DEFAULT {
             continue;
         }
-        ensure!(found.is_none(), "存在多个已安装版本，请先在 Windows 设置中检查净空的安装记录");
+        ensure!(found.is_none(), "存在多个已安装版本，请先在 Windows 设置中检查轻卸的安装记录");
         let product = String::from_utf16(&code[..38])?;
         let folder = PathBuf::from(property(id, w!("InstallLocation"))?);
         ensure!(folder.is_absolute(), "Windows 安装目录记录不完整，请从系统设置中处理");
@@ -163,7 +163,7 @@ fn run_transaction(app: &AppHandle, package: Option<&Path>, product: &str, param
         1602 => bail!("操作已取消，请核对安装状态后重试"),
         1618 => bail!("Windows 正在安装其他软件，请等待完成后再试"),
         1625 => bail!("系统策略阻止了安装，请联系此电脑的管理员"),
-        1603 | 5 => bail!("无法写入文件。请先退出净空，确认有权访问目标文件夹后重试（{result}）"),
+        1603 | 5 => bail!("无法写入文件。请先退出轻卸，确认有权访问目标文件夹后重试（{result}）"),
         1638 => bail!("此版本已安装，请重新打开安装程序检查"),
         _ => bail!("Windows Installer 未完成操作（{result}）。请先检查磁盘空间和目录权限"),
     }
@@ -181,11 +181,11 @@ pub fn transact(
             .write(true)
             .share_mode(0)
             .open(&exe)
-            .context("正在使用净空或文件不可写。请先退出净空（包括托盘）再重试")?;
+            .context("正在使用轻卸或文件不可写。请先退出轻卸（包括托盘）再重试")?;
     }
     let common = "REBOOT=ReallySuppress MSIRESTARTMANAGERCONTROL=DisableShutdown";
     if plan.operation == Operation::Remove {
-        let old = existing.context("找不到已安装的净空")?;
+        let old = existing.context("找不到已安装的轻卸")?;
         let restart = run_transaction(app, None, &old.product, common)?;
         progress(app, "verify");
         ensure!(restart || installed()?.is_none(), "Windows 仍保留安装记录，请重新打开安装程序检查");

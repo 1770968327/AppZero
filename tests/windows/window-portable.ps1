@@ -91,7 +91,7 @@ foreach($step in @('source','destination')) {
         if ($AcrossVolumes) {Write-Output "Fixture $step on $([IO.Path]::GetPathRoot($folder))"}
         if($step -eq 'source'){
             $destination=(New-Item -ItemType Directory -Path (Join-Path $fixture '保留的硬盘')).FullName
-            [IO.File]::WriteAllBytes($note,[Text.Encoding]::UTF8.GetBytes('净空 · 两个独立用户目录之间的中文资料。'))
+            [IO.File]::WriteAllBytes($note,[Text.Encoding]::UTF8.GetBytes('轻卸 · 两个独立用户目录之间的中文资料。'))
             $expected=(Get-FileHash -LiteralPath $note).Hash
             Invoke-ReinstallButton '查看 Prism Studio'
             Invoke-ReinstallButton '备份资料与重装保护'
@@ -131,7 +131,7 @@ foreach($step in @('source','destination')) {
             Write-Output 'PASS second native session restored the selected data, source unavailable, checksums matched'
         }
         if((Get-FileHash -LiteralPath $cfg).Hash -ne $untouched){throw 'Unselected local configuration changed'}
-        Invoke-ReinstallButton '退出净空'
+        Invoke-ReinstallButton '退出轻卸'
         if(!$process.WaitForExit(12000) -or $process.ExitCode -ne 0){throw 'Native fixture failed to exit'}
         $oldFixture=$fixture
         $subkey=$sample[0].Name.Replace('AppZeroLab-','AppZero.Test-')

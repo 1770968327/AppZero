@@ -125,7 +125,7 @@ pub fn save(path: &Path, rows: &[Vec<String>], format: &str) -> Result<()> {
             out.push_str("</AppZero>");
         }
         "html" => {
-            out.push_str(r#"<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>AppZero · 净空</title><style>body{font:14px 'Segoe UI','Microsoft YaHei',sans-serif;color:#1c273c;margin:32px}table{border-collapse:collapse;width:100%}td,th{padding:11px;text-align:left;border-bottom:1px solid #e3e9f3;overflow-wrap:anywhere}th{background:#eff3ff;color:#3b47c8}tr:nth-child(odd){background:#f9fbfe}</style><h1>AppZero · 净空</h1><table>"#);
+            out.push_str(r#"<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>AppZero · 轻卸</title><style>body{font:14px 'Segoe UI','Microsoft YaHei',sans-serif;color:#1c273c;margin:32px}table{border-collapse:collapse;width:100%}td,th{padding:11px;text-align:left;border-bottom:1px solid #e3e9f3;overflow-wrap:anywhere}th{background:#eff3ff;color:#3b47c8}tr:nth-child(odd){background:#f9fbfe}</style><h1>AppZero · 轻卸</h1><table>"#);
             for (i, r) in rows.iter().enumerate() {
                 let tag = if i == 0 { "th" } else { "td" };
                 out.push_str("<tr>");

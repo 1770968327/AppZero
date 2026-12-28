@@ -795,7 +795,7 @@ export default function Monitor() {
             <div className="bar">
               <div className="grow min-w-0">
                 <h4>安装完成后自动结束</h4>
-                <p className="muted mt-1 text-xs">仅在净空启动安装包时有效。独立服务进程可能仍在运行。</p>
+                <p className="muted mt-1 text-xs">仅在轻卸启动安装包时有效。独立服务进程可能仍在运行。</p>
               </div>
               <Toggle checked={auto} change={finish} label="安装完成后自动结束" />
             </div>

@@ -60,7 +60,7 @@ function FontChoice() {
             value={selected}
             onChange={(e) => choose(e.target.value)}
           >
-            <option value="round">净空圆</option>
+            <option value="round">轻卸圆</option>
             <option value="system">系统默认</option>
             {!fonts && <option disabled>正在读取本机字体…</option>}
             {selected !== 'system' && selected !== 'round' && !values.some((v) => v.name === selected) && (
@@ -90,14 +90,14 @@ function FontChoice() {
   const [open, show] = useState(false)
   const [compare, switchPreview] = useState<'current' | 'round'>('current')
   const actual = face !== 'round' && compare === 'current'
-  const caption = (f: FontOption) => (f === 'system' ? '系统默认' : f === 'round' ? '净空圆' : f.name)
+  const caption = (f: FontOption) => (f === 'system' ? '系统默认' : f === 'round' ? '轻卸圆' : f.name)
   const family =
     face === 'system' ? 'Windows 系统字体' : caption(settings.fontHan) + ' · ' + caption(settings.fontLatin)
-  const [line, write] = useState('净空 · AppZero  软件管理与恢复')
+  const [line, write] = useState('轻卸 · AppZero  软件管理与恢复')
   const [license, setLicense] = useState<'cn' | 'en'>()
   return (
     <>
-      <Preference name="界面字体" hint="默认使用净空圆，未收录的字符会沿用系统字体。">
+      <Preference name="界面字体" hint="默认使用轻卸圆，未收录的字符会沿用系统字体。">
         <div className="row gap-4">
           <button
             className="inline-link"
@@ -113,7 +113,7 @@ function FontChoice() {
             value={face}
             change={(typeface) => prefs({ typeface })}
             options={[
-              ['round', '净空圆'],
+              ['round', '轻卸圆'],
               ['system', '系统字体'],
               ['custom', '自定义'],
             ]}
@@ -171,7 +171,7 @@ function FontChoice() {
       </div>
       {open && (
         <Modal
-          title={license ? '字体授权' : actual ? '当前界面字体' : '净空圆 · AppZero Round'}
+          title={license ? '字体授权' : actual ? '当前界面字体' : '轻卸圆 · AppZero Round'}
           subtitle={license ? 'SIL Open Font License 1.1' : actual ? family : '简体中文与拉丁字母 · 三档字重'}
           close={() => {
             show(false)
@@ -198,7 +198,7 @@ function FontChoice() {
                     show(false)
                   }}
                 >
-                  {face === 'round' || actual ? '完成' : '使用净空圆'}
+                  {face === 'round' || actual ? '完成' : '使用轻卸圆'}
                 </Button>
               </>
             )
@@ -216,7 +216,7 @@ function FontChoice() {
                     change={switchPreview}
                     options={[
                       ['current', '当前字体'],
-                      ['round', '对比净空圆'],
+                      ['round', '对比轻卸圆'],
                     ]}
                   />
                 </div>
@@ -241,7 +241,7 @@ function FontChoice() {
                       {label} {weight}
                     </small>
                     <span className="break" style={{ fontWeight: weight }}>
-                      {line || '净空 · AppZero'}
+                      {line || '轻卸 · AppZero'}
                     </span>
                   </div>
                 ))}
@@ -256,7 +256,7 @@ function FontChoice() {
               </div>
               <p className="muted text-xs leading-relaxed">
                 {actual
-                  ? '试写使用当前中英文字体和缩放比例。未安装的字重由系统匹配，缺失的字符将回退。下方授权仅适用于净空圆。'
+                  ? '试写使用当前中英文字体和缩放比例。未安装的字重由系统匹配，缺失的字符将回退。下方授权仅适用于轻卸圆。'
                   : '基于霞鹜 975 圆体与 Nunito 改制，调整了中英文基线、数字 0 和大写 I。文件路径和版本号中启用带点的 0，以便与 O 区分。'}
               </p>
             </>
@@ -290,14 +290,14 @@ function DesktopIntegration({ files = false }: { files?: boolean }) {
     const repair = !!status?.repairable
     if (
       !(await ask(
-        repair ? '修复净空菜单？' : flag ? '添加右键菜单？' : '移除右键菜单？',
+        repair ? '修复轻卸菜单？' : flag ? '添加右键菜单？' : '移除右键菜单？',
         <>
           <p>
             {repair
-              ? '将缺失或指向已移走程序的净空入口指向当前程序。其他菜单保持原样。'
+              ? '更新旧版菜单名称，补齐缺失的入口，并将失效的路径指向当前程序。其他菜单保持原样。'
               : flag
                 ? files
-                  ? '仅为当前用户添加“用净空查文件归属”。查询不会运行文件。移动主程序前请先关闭此选项。'
+                  ? '仅为当前用户添加“用轻卸查文件归属”。查询不会运行文件。移动主程序前请先关闭此选项。'
                   : '仅为当前用户注册 EXE、MSI 和文件夹的右键入口，不添加开机启动项。请在移动程序前关闭此选项。'
                 : '只移除由当前程序创建且内容一致的入口。'}
           </p>
@@ -323,7 +323,7 @@ function DesktopIntegration({ files = false }: { files?: boolean }) {
       name={label}
       hint={
         status?.repairable
-          ? '检测到缺失的菜单或已移走的净空副本，可修复为当前位置。'
+          ? '检测到旧版名称、缺失的菜单或失效的路径，可修复为当前版本。'
           : status?.partial
             ? '发现其他副本的菜单或不完整的登记，原内容受到保护。'
             : files
@@ -479,7 +479,7 @@ export default function SettingsPage() {
             <Toggle label="本机 AI" checked={s.ai} change={(ai) => prefs({ ai })} />
           </Preference>
           {s.ai && (
-            <Preference name="本地模型名" hint="仅选择可信的离线模型。净空不会安装模型。">
+            <Preference name="本地模型名" hint="仅选择可信的离线模型。轻卸不会安装模型。">
               <div className="row gap-2 model-select">
                 <Input
                   list="local-models"
@@ -516,12 +516,12 @@ export default function SettingsPage() {
             </Button>
           </Preference>
           <Note>
-            净空可免安装运行。记录和注册表备份由当前 Windows
+            轻卸可免安装运行。记录和注册表备份由当前 Windows
             用户保护。文件备份和同盘隔离内容保留原文件格式，请勿删除或手动改动这些目录。
           </Note>
           <div className="row gap-3 mt-6">
             <img src={logo} alt="" width={32} />
-            <strong>AppZero · 净空</strong>
+            <strong>AppZero · 轻卸</strong>
             <Pill>v{info?.version || '—'} · x64</Pill>
             <div className="spacer" />
             <small className="muted">

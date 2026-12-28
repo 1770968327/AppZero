@@ -1,4 +1,4 @@
-# AppZero · 净空
+# AppZero · 轻卸
 
 Windows 软件卸载与清理工具 · 产品提案 v0.1
 
@@ -6,7 +6,7 @@ Windows 软件卸载与清理工具 · 产品提案 v0.1
 
 本文保留初期方案。批量维护、同机换盘、换机恢复和可选安装跟踪服务的安排以新规划为准。
 
-对外使用英文名 **AppZero**、中文名 **净空**，主程序文件名固定为 `AppZero.exe`。本文描述开发目标与验收条件。
+对外使用英文名 **AppZero**、中文名 **轻卸**，主程序文件名固定为 `AppZero.exe`。本文描述开发目标与验收条件。
 
 **用户选中一个程序或文件，就能看清它属于谁、哪些东西还在用、这次操作能撤销到哪一步。**
 
@@ -78,4 +78,4 @@ Windows 软件卸载与清理工具 · 产品提案 v0.1
 
 - [Geek 免费版](https://geekuninstaller.com/zh) 与 [Pro 功能](https://geekuninstaller.com/zh/download) 用于核对便携、强制移除、商店卸载、安装跟踪和自启管理。[批量操作说明](https://crystalidea.com/uninstall-tool/batch-uninstaller-batch-programs-removal) 区分常规批量卸载和批量强制移除。
 - [Bulk Crap Uninstaller](https://www.bcuninstaller.com/) 已覆盖绿色软件发现、批量卸载以及通过窗口、快捷方式或目录定位程序。
-- [Revo Uninstaller Pro](https://www.revouninstaller.com/products/revo-uninstaller-pro/) 已提供安装监控、批量操作和多级备份。净空优先验证跨软件、跨配置的影响分析以及可逆停用体验。
+- [Revo Uninstaller Pro](https://www.revouninstaller.com/products/revo-uninstaller-pro/) 已提供安装监控、批量操作和多级备份。轻卸优先验证跨软件、跨配置的影响分析以及可逆停用体验。

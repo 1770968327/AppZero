@@ -20,7 +20,7 @@ const doc = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self' file:; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>净空圆 · AppZero Round</title>
+<title>轻卸圆 · AppZero Round</title>
 <link rel="icon" href="data:image/svg+xml;base64,${data}">
 <style>
 ${weights.map(([style, , w]) => '@font-face{font-family:Specimen;src:url("AppZeroRound-' + style + '.ttf") format("truetype");font-weight:' + w + ';font-display:swap}').join('\n')}
@@ -61,11 +61,11 @@ footer{padding:20px 0 4px;color:var(--sub);font-size:14px;flex-wrap:wrap}a{color
 <body>
 <main>
  <header>
- <div class="title"><img src="data:image/svg+xml;base64,${data}" alt="">AppZero <small>净空</small></div>
+ <div class="title"><img src="data:image/svg+xml;base64,${data}" alt="">AppZero <small>轻卸</small></div>
  <div class="meta"><span>简体中文　/　Latin　　3 款字重　·　v1.000</span><button id="theme" aria-pressed="false">深色背景</button></div>
  </header>
  <section class="hero">
-  <div><h1>净空圆</h1><h2>AppZero Round</h2></div>
+  <div><h1>轻卸圆</h1><h2>AppZero Round</h2></div>
   <div class="demo-art" aria-label="大小写和数字示例"><i>Aa</i><span class="numeric">0</span><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M29 5Q32-3 35 5C40 21 43 24 59 29Q67 32 59 35C43 40 40 43 35 59Q32 67 29 59C24 43 21 40 5 35Q-3 32 5 29C21 24 24 21 29 5Z"/></svg></div>
  </section>
  <section class="bar" aria-label="试字">
@@ -81,7 +81,7 @@ footer{padding:20px 0 4px;color:var(--sub);font-size:14px;flex-wrap:wrap}a{color
 </main>
 <script>
 const by=id=>document.getElementById(id), copy=by('copy'), size=by('size'), root=document.documentElement
-const lines=['软件清单　File Explorer','保护存档　Profile O1 · 01','净空一下　AppZero']
+const lines=['软件清单　File Explorer','保护存档　Profile O1 · 01','轻卸一下　AppZero']
 function draw(){
  document.querySelectorAll('.line p').forEach((n,i)=>n.textContent=copy.value||lines[i])
  root.style.setProperty('--size',size.value+'px')
@@ -97,13 +97,13 @@ by('reset').click()
 await writeFile(file, doc)
 await writeFile(
   resolve(dest, '字体说明.txt'),
-  `净空圆 · AppZero Round　1.000
+  `轻卸圆 · AppZero Round　1.000
 
 解压整个目录，打开「字体样张.html」即可试写，支持调整字号、切换深浅背景和带点的 0。
 AppZero 内已嵌入常用字符，无需安装字体。需要在其他软件里使用时，可在 Windows 字体预览中自行安装所需 TTF 文件。
 
 三档字重分别为 Regular 常规 400、Medium 中等 500、Bold 粗体 700。三份完整字体各覆盖 31,108 个 Unicode 码位。
-中文源自霞鹜 975 圆体简体版，西文取自 Nunito。为净空调整了基线、数字宽度和字重配对，重绘了大写 I 和数字 0。启用 OpenType 特性 zero 后，0 内显示一个圆点，用来识别文件名、版本和路径。不同应用对 OpenType 特性的支持程度可能不同。
+中文源自霞鹜 975 圆体简体版，西文取自 Nunito。为轻卸调整了基线、数字宽度和字重配对，重绘了大写 I 和数字 0。启用 OpenType 特性 zero 后，0 内显示一个圆点，用来识别文件名、版本和路径。不同应用对 OpenType 特性的支持程度可能不同。
 
 本字体是开源字体改作，遵循 SIL Open Font License 1.1。再分发请附上两份授权与版权说明。
 中文源字体 https://github.com/lxgw/975Yuan

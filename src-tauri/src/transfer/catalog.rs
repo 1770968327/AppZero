@@ -173,7 +173,7 @@ pub fn permitted(sys: &System, p: &Path) -> Result<()> {
     }
     ensure!(
         !within(p, &sys.windows) && !within(p, &sys.data) && !sys.menus().iter().any(|m| within(p, m)),
-        "拒绝系统、启动或净空工作目录"
+        "拒绝系统、启动或轻卸工作目录"
     );
     ensure!(
         !key(p).split('\\').any(|s| matches!(

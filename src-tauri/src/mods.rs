@@ -499,7 +499,7 @@ impl References {
         }
         if affected > 0 {
             plan.warnings.push(format!(
-                "有 {affected} 项与已知 ME3 配置关联。净空将保留这些项目，原厂卸载前请先备份。"
+                "有 {affected} 项与已知 ME3 配置关联。轻卸将保留这些项目，原厂卸载前请先备份。"
             ))
         }
         if self.uncertain > 0 {

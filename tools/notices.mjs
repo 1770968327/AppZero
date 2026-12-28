@@ -108,7 +108,7 @@ const appLicense = get('LICENSE')
 const appLicenseHash = 'd582e9f3f6a4821ac99dc8ad5d5a026d154f025363bb86fb138ad059a49fca60'
 if (createHash('sha256').update(appLicense).digest('hex') !== appLicenseHash)
   throw Error('AppZero MITNC-1.0 license is missing or changed. Check LICENSE before packaging.')
-const heading = `AppZero · 净空  ${root.version}
+const heading = `AppZero · 轻卸  ${root.version}
 AppZero 原创部分许可 / License for original AppZero materials
 对应版本源码 / Corresponding source and build scripts
 https://github.com/1770968327/AppZero/releases/tag/v${root.version}

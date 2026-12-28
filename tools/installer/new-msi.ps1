@@ -26,9 +26,9 @@ function Get-SetupGuid([string]$Name) {
 }
 $product=Get-SetupGuid "product-$version"
 $upgrade=Get-SetupGuid 'upgrade'
-$title=if($Lab){'AppZero Setup Lab'}else{'AppZero 净空'}
-$menuName=if($Lab){'AppZero Setup Lab'}else{'AppZero 净空'}
-$desktopName=if($Lab){'AppZero Setup Lab'}else{'AppZero 净空（安装版）'}
+$title=if($Lab){'AppZero Setup Lab'}else{'AppZero 轻卸'}
+$menuName=if($Lab){'AppZero Setup Lab'}else{'AppZero 轻卸'}
+$desktopName=if($Lab){'AppZero Setup Lab'}else{'AppZero 轻卸（安装版）'}
 $msi=Join-Path $work 'AppZero.msi'
 $package=[Guid]::NewGuid().ToString('B').ToUpperInvariant()
 $files=@(

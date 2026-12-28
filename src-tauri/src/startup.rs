@@ -213,7 +213,7 @@ pub fn items(sys: &System, db: &Db, apps: &[App]) -> Result<Vec<Component>> {
                 command: r.command,
                 enabled: false,
                 category: if r.value.is_some() { "run" } else { "folder" }.into(),
-                scope: "净空已停用".into(),
+                scope: "轻卸已停用".into(),
                 backup: r.info.id,
                 ..Default::default()
             }
@@ -405,7 +405,7 @@ fn task_action(c: &Component, action: &str) -> Result<()> {
         if action == "remove" {
             ensure!(
                 name.starts_with("AppZero - ") && fresh.publisher == "AppZero" && folder.is_empty(),
-                "只允许移除净空创建的计划任务，其他任务可禁用"
+                "只允许移除轻卸创建的计划任务，其他任务可禁用"
             );
             dir.DeleteTask(&BSTR::from(name), 0)?;
         } else {

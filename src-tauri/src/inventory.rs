@@ -159,7 +159,7 @@ fn desktop_entry(sys: &System, root: &str, name: &str) -> Option<App> {
     .iter()
     .any(|n| lower.contains(n))
     {
-        blocked = "运行时、安全组件或净空自身受保护".into()
+        blocked = "运行时、安全组件或轻卸自身受保护".into()
     }
     let mut location = as_location(&value(&key, "InstallLocation"));
     // An inferred installation directory is only a hint for lookup. The scanner
@@ -408,7 +408,7 @@ pub fn launch_spec(sys: &System, app: &App) -> Result<Launch> {
     );
     plain(&p)?;
     ensure!(p.is_file(), "卸载程序不存在");
-    ensure!(std::env::current_exe().is_ok_and(|e| key(e) != key(&p)), "不能从卸载入口启动净空自身");
+    ensure!(std::env::current_exe().is_ok_and(|e| key(e) != key(&p)), "不能从卸载入口启动轻卸自身");
     Ok(Launch { program: p, args })
 }
 

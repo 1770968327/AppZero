@@ -25,7 +25,7 @@ pub(super) fn write(
     ensure!(folder.is_dir(), "导出位置已失效");
     let directory = identity(folder)?.0;
     let pack = &view.pack;
-    let mut textout = String::from("\u{feff}AppZero 净空 · 环境迁移核对单\r\n");
+    let mut textout = String::from("\u{feff}AppZero 轻卸 · 环境迁移核对单\r\n");
     let key = &pack.id[..10];
     let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
     writeln!(

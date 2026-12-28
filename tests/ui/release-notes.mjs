@@ -10,6 +10,10 @@ await scenario(
   name,
   async ({ p, btn, click, settle, wait, shot }) => {
     await settle()
+    assert.equal(await p.title(), 'AppZero · 轻卸')
+    assert.equal(await p.locator('.logo-brand').getAttribute('title'), 'AppZero · 轻卸')
+    assert.equal(await p.locator('.brand-word').innerText(), 'AppZero')
+    await btn('退出轻卸').waitFor()
     const trigger = p.locator('button.version')
     const log = p.getByRole('dialog', { name: '更新日志' })
     const rows = log.locator('.release-row')

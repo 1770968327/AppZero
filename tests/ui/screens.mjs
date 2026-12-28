@@ -122,7 +122,7 @@ await scenario(
     await click('自定义')
     await take('custom')
     await click('搜索中文字体')
-    await p.getByPlaceholder('输入试写文字').fill('净空 · 春风拂过山野')
+    await p.getByPlaceholder('输入试写文字').fill('轻卸 · 春风拂过山野')
     await take('font-cn')
     await close()
     await click('深色')

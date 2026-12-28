@@ -155,7 +155,7 @@ fn main() {
     }
     if let Err(e) = run() {
         let reason = format!(
-            "净空无法启动。\n\n{e:#}\n\n如果系统缺少 Microsoft Edge WebView2 Runtime，请安装官方 Evergreen 运行时后再试。"
+            "轻卸无法启动。\n\n{e:#}\n\n如果系统缺少 Microsoft Edge WebView2 Runtime，请安装官方 Evergreen 运行时后再试。"
         );
         #[cfg(feature = "lab")]
         if std::env::args().nth(1).is_some_and(|a| a.starts_with("--fixture-") || a == "--lab-transport") {
@@ -170,7 +170,7 @@ fn main() {
             let _ = MessageBoxW(
                 None,
                 PCWSTR(wide(reason).as_ptr()),
-                PCWSTR(wide("AppZero · 净空").as_ptr()),
+                PCWSTR(wide("AppZero · 轻卸").as_ptr()),
                 MB_OK | MB_ICONERROR,
             );
         }

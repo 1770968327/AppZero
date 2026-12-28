@@ -80,7 +80,7 @@ fn windows_roundtrip() -> Result<()> {
     let root = base.join(format!("AppZero-Recycle-{}", uid()));
     fs::create_dir(&root)?;
     plain(&root)?;
-    let file = root.join("净空样本.two.txt");
+    let file = root.join("轻卸样本.two.txt");
     let folder = root.join("图像文件夹");
     let remove = root.join("永久删除测试.txt");
     let tree = root.join("仅测试目录");

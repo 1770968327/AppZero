@@ -115,7 +115,7 @@ function Details({ onClose }: { onClose: () => void }) {
         </p>
         <p>
           安装版和便携版共用当前账户的本地记录。桌面入口名为「AppZero
-          净空（安装版）」，会保留原来的便携版快捷方式。
+          轻卸（安装版）」，会保留原来的便携版快捷方式。
         </p>
         <p>
           可从 Windows
@@ -266,14 +266,14 @@ function App() {
   }
 
   const heading = removing
-    ? '卸载净空'
+    ? '卸载轻卸'
     : mode === 'newer'
       ? '已安装更新的版本'
       : mode === 'repair'
-        ? '管理净空'
+        ? '管理轻卸'
         : mode === 'update'
-          ? '更新净空'
-          : '安装净空'
+          ? '更新轻卸'
+          : '安装轻卸'
   const disabled = !!s?.issue || pending || (!removing && !!noSpace)
   const current = phase === 'working'
   return (
@@ -282,7 +282,7 @@ function App() {
         <div className="brand" data-tauri-drag-region="">
           <img src={mark} alt="" draggable={false} />
           <strong>AppZero</strong>
-          <span>净空</span>
+          <span>轻卸</span>
         </div>
         <Artwork phase={phase} removing={removing} />
         <ol className="steps" aria-label="操作进度">
@@ -352,7 +352,7 @@ function App() {
                 {removing ? (
                   <div className="summary">
                     <p>将移除安装版的程序文件和快捷方式。备份、隔离文件、恢复记录和独立跟踪服务都会保留。</p>
-                    <p>如已开启资源管理器右键菜单，请先在净空中关闭，再退出净空。</p>
+                    <p>如已开启资源管理器右键菜单，请先在轻卸中关闭，再退出轻卸。</p>
                     <div className="location">
                       <Folder size={18} />
                       <span>{s.folder}</span>
@@ -411,7 +411,7 @@ function App() {
                     {mode === 'repair' || mode === 'newer' ? (
                       <p className="maintenance">
                         {mode === 'repair'
-                          ? '修复会重新写入程序文件，恢复已选的快捷方式，并保留备份和配置。请先退出净空。'
+                          ? '修复会重新写入程序文件，恢复已选的快捷方式，并保留备份和配置。请先退出轻卸。'
                           : '本安装包为 v' + s.version + '，无法降级安装。'}
                       </p>
                     ) : (
@@ -490,7 +490,7 @@ function App() {
               </>
             ) : current ? (
               <div className="center working" role="status">
-                <h1>正在{label}净空</h1>
+                <h1>正在{label}轻卸</h1>
                 <div className="progress-text">
                   <span>{(removing ? removingSteps : steps)[index]}</span>
                   <span>
@@ -523,7 +523,7 @@ function App() {
                   {restart
                     ? '请保存工作并重启 Windows，以完成更改。'
                     : removing
-                      ? '已移除净空安装版，备份和恢复记录均已保留。'
+                      ? '已移除轻卸安装版，备份和恢复记录均已保留。'
                       : '已校验 AppZero ' + s.version + ' 的程序文件。'}
                 </p>
                 {!removing && (
@@ -546,7 +546,7 @@ function App() {
                         关闭
                       </ActionButton>
                       <ActionButton disabled={pending} click={() => void launch()}>
-                        启动净空
+                        启动轻卸
                         <ArrowRight size={18} />
                       </ActionButton>
                     </>

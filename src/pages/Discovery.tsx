@@ -210,7 +210,7 @@ export default function Discovery() {
           : '暂无待核对线索'
   const hint =
     tab === 'missing'
-      ? '净空会在清单刷新时比对卸载登记，也可扫描以前留下的目录。'
+      ? '轻卸会在清单刷新时比对卸载登记，也可扫描以前留下的目录。'
       : tab === 'invalid'
         ? '卸载程序缺失时，可在这里预演移除失效登记。'
         : tab === 'portable'

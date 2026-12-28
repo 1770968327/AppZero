@@ -412,7 +412,7 @@ fn restore_one(
     let replace = t.state == "conflict" && policy == "replace";
     if t.state == "conflict" && !replace {
         ensure!(policy == "copy", "已有文件，按选择保留现状");
-        target = sibling(original, &format!("净空副本-{}", &row.id[..8]))?;
+        target = sibling(original, &format!("轻卸副本-{}", &row.id[..8]))?;
         catalog::permitted(sys, &target)?;
         if target.try_exists()? {
             ensure!(format::hash(&target, job)? == row.hash, "之前另存的副本已改变，未覆盖");

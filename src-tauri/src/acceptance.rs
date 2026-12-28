@@ -145,7 +145,7 @@ fn run(app: &AppHandle, start: Instant) -> Result<Value> {
                 // Check both built-in fonts and a local OS font under the real CSP. No preference is written.
                 probe(
                     &win,
-                    r#"(()=>{window.__sampleFont='loading'; Promise.all([400,500,700].map(w=>document.fonts.load(w+' 16px AZRound','净空 AppZero 01')).concat([new FontFace('CheckLocal','local("Segoe UI")').load()])).then(()=>window.__sampleFont='ok',()=>window.__sampleFont='error');return true})()"#,
+                    r#"(()=>{window.__sampleFont='loading'; Promise.all([400,500,700].map(w=>document.fonts.load(w+' 16px AZRound','轻卸 AppZero 01')).concat([new FontFace('CheckLocal','local("Segoe UI")').load()])).then(()=>window.__sampleFont='ok',()=>window.__sampleFont='error');return true})()"#,
                 )?;
                 let mut face_status = Value::Null;
                 for _ in 0..60 {

@@ -34,7 +34,7 @@ export function FontBrowser({
   const filtered = query.trim() ? fonts.filter((f) => matches(query, f.name, f.full)) : fonts
   const focus = filtered[index]
   const label = latin ? '英文与数字' : '中文字体'
-  const line = sample.trim() || (latin ? 'AppZero · Aa 0123' : '净空 · 软件管理与恢复')
+  const line = sample.trim() || (latin ? 'AppZero · Aa 0123' : '轻卸 · 软件管理与恢复')
   useEffect(() => {
     const id = requestAnimationFrame(() => field.current?.focus({ preventScroll: true }))
     return () => cancelAnimationFrame(id)

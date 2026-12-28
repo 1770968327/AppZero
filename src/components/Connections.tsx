@@ -224,7 +224,7 @@ function Impact({
             </div>
             <p>
               {a.reason}{' '}
-              {a.kind === '系统关联' ? '原厂操作不在撤回范围内。' : '净空仅能还原已备份或隔离的项目。'}
+              {a.kind === '系统关联' ? '原厂操作不在撤回范围内。' : '轻卸仅能还原已备份或隔离的项目。'}
             </p>
             {a.rows.map((r) => (
               <button key={r.key} onClick={() => open(r)}>

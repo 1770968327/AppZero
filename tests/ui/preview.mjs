@@ -133,7 +133,7 @@ await scenario(
     await snap('AppZero-FontSearch')
     await go('取消', { after: 440 })
     await go('预览字体', { after: 500 })
-    await go('对比净空圆', { after: 900 })
+    await go('对比轻卸圆', { after: 900 })
     await close()
     await go('切换深色', { after: 550 })
     await go('软件管理', { after: 1200 })
@@ -178,7 +178,7 @@ execFileSync(
     '-movflags',
     '+faststart',
     '-metadata',
-    'title=AppZero · 净空 | 隔离测试演示',
+    'title=AppZero · 轻卸 | 隔离测试演示',
     '-y',
     'out/previews/AppZero-preview.mp4',
   ],

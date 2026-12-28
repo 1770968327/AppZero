@@ -289,7 +289,7 @@ impl Engine {
     }
     fn begin_write(&self) -> Result<MutexGuard<'_, Writer>> {
         let guard = self.writer.try_lock().map_err(|_| anyhow::anyhow!("正在处理其他操作，请稍后再试"))?;
-        ensure!(!guard.exiting, "净空正在退出");
+        ensure!(!guard.exiting, "轻卸正在退出");
         Ok(guard)
     }
     pub fn set_ui_guard(&self, busy: bool) {
@@ -947,7 +947,7 @@ pub async fn request(
     input: Request,
     progress: Channel<Progress>,
 ) -> Result<Value, String> {
-    let engine = state.upgrade().ok_or("净空正在退出")?;
+    let engine = state.upgrade().ok_or("轻卸正在退出")?;
     let job = Job { stop: Arc::new(AtomicBool::new(false)), channel: Some(progress) };
     {
         let mut map = engine.jobs.lock().unwrap();

@@ -351,7 +351,7 @@ const workflows = {
     await confirm('确认恢复')
     await p.getByText('已核验 1 / 1 项').waitFor({ timeout: 35000 })
     assert.equal('brand new', await readFile(config, 'utf8'))
-    const copy = (await readdir(dir)).find((s) => s.includes('净空副本'))
+    const copy = (await readdir(dir)).find((s) => s.includes('轻卸副本'))
     assert.deepEqual(old, await readFile(join(dir, copy)))
     await click('继续核对')
     await click('匹配与路径')
@@ -463,7 +463,7 @@ const workflows = {
     await confirm('还原为副本')
     const b = (await call({ op: 'vault' }))[0]
     await done()
-    assert.deepEqual(await readFile(source + '.净空恢复-' + b.id.slice(0, 6) + '\\settings.ini'), original)
+    assert.deepEqual(await readFile(source + '.轻卸恢复-' + b.id.slice(0, 6) + '\\settings.ini'), original)
     assert.equal(await readFile(config, 'utf-8'), 'fresh')
     await click('更多恢复操作 Prism Studio')
     await menu('永久清除')
@@ -1076,7 +1076,7 @@ const workflows = {
       await dlg.locator('.type-demo').evaluate((el) => getComputedStyle(el).fontFamily),
       /AZLocalLatin.*AZLocalHan/,
     )
-    await click('对比净空圆', dlg)
+    await click('对比轻卸圆', dlg)
     await settle()
     assert.match(
       await dlg.locator('.type-demo').evaluate((el) => getComputedStyle(el).fontFamily),
@@ -1168,7 +1168,7 @@ const workflows = {
     )
     await p.reload()
     await btn('查看 Prism Studio').waitFor()
-    await p.getByText(/已回退至净空圆/).waitFor()
+    await p.getByText(/已回退至轻卸圆/).waitFor()
     assert.equal(await p.evaluate(() => getComputedStyle(document.body).fontSize), '18px')
     assert.match(await p.evaluate(() => getComputedStyle(document.body).fontFamily), /AZWestern.*AZRound/)
     await navigate('偏好设置')
@@ -1235,8 +1235,8 @@ const workflows = {
     assert.equal(await p.evaluate(() => document.documentElement.dataset.typeface), 'system')
     await navigate('偏好设置')
     await click('预览字体')
-    await click('对比净空圆')
-    await click('使用净空圆')
+    await click('对比轻卸圆')
+    await click('使用轻卸圆')
     await p.locator('.modal').waitFor({ state: 'hidden' })
     assert.equal(await p.evaluate(() => document.documentElement.dataset.typeface), 'round')
   },

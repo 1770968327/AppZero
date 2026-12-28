@@ -93,7 +93,7 @@ pub fn check_path(name: &str, existing: bool) -> Result<()> {
     }
     if !existing {
         if let Some(local) = dirs::data_local_dir() {
-            ensure!(!within(root, &local.join("AppZero")), "此处保存净空备份和恢复记录，请更换目录");
+            ensure!(!within(root, &local.join("AppZero")), "此处保存轻卸备份和恢复记录，请更换目录");
         }
         for key in ["SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData"] {
             if let Some(path) = std::env::var_os(key) {

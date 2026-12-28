@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "AppZero",
-  "version": "0.11.2",
+  "version": "0.11.3",
   "mainBinaryName": "AppZero",
   "identifier": "cn.appzero.desktop",
   "build": {
@@ -12,7 +12,7 @@
   },
   "app": {
     "windows": [{
-      "label": "main", "title": "AppZero · 净空", "visible": false, "center": true, "preventOverflow": true,
+      "label": "main", "title": "AppZero · 轻卸", "visible": false, "center": true, "preventOverflow": true,
       "width": 1192, "height": 764, "minWidth": 850, "minHeight": 480,
       "dragDropEnabled": true, "resizable": true, "decorations": false,
       "shadow": true, "backgroundColor":"#f5f7fc"

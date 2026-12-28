@@ -199,7 +199,7 @@ export default function RecycleBin({ categories }: { categories: ReactNode }) {
           {purge
             ? whole
               ? '将永久删除以下所有项目及文件夹内容，不留备份，无法撤销。'
-              : '将从 Windows 回收站永久删除所选内容，净空不会保留副本，操作无法撤销。'
+              : '将从 Windows 回收站永久删除所选内容，轻卸不会保留副本，操作无法撤销。'
             : '将恢复到下列原位置。缺失的父目录会重新创建，已有同名项目会跳过。'}
           {whole && bin.excluded > 0 && `另有 ${bin.excluded} 项无法核验，将跳过。`}
           {list.length > batchSize && `确认后自动分 ${Math.ceil(list.length / batchSize)} 批处理。`}

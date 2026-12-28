@@ -75,7 +75,7 @@ export default function Options({
           '允许自动复制视频？',
           <>
             <p>
-              净空运行期间，每分钟检查一次下列来源。首次扫描也会包含已有视频。仅复制连续两次检查未变、已停止写入至少
+              轻卸运行期间，每分钟检查一次下列来源。首次扫描也会包含已有视频。仅复制连续两次检查未变、已停止写入至少
               30 秒的文件。
             </p>
             <div className="confirm-list">
@@ -83,7 +83,7 @@ export default function Options({
               <br />
               {draft.destination}
             </div>
-            <p>复制会占用额外空间，保留聊天原件。关闭净空后暂停。</p>
+            <p>复制会占用额外空间，保留聊天原件。关闭轻卸后暂停。</p>
           </>,
           '启用自动收纳',
         ))
@@ -308,7 +308,7 @@ export default function Options({
               <Toggle label="自动收纳" checked={draft.auto} change={(auto) => patch({ auto })} />
             </div>
             <p>
-              仅在净空运行时每分钟检查，关闭后停止。首次开启也会处理符合规则的已有视频。已撤回的副本可手动再次收纳。
+              仅在轻卸运行时每分钟检查，关闭后停止。首次开启也会处理符合规则的已有视频。已撤回的副本可手动再次收纳。
             </p>
             <h3>允许收纳的来源</h3>
             <div className="vm-chips">

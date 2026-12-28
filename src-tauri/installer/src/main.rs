@@ -273,7 +273,7 @@ async fn start_installed(state: State<'_, Session>) -> Result<(), String> {
         std::process::Command::new(&file)
             .current_dir(&folder)
             .spawn()
-            .map_err(|e| format!("启动失败，请手动打开净空（{e}）"))?;
+            .map_err(|e| format!("启动失败，请手动打开轻卸（{e}）"))?;
     }
     Ok(())
 }
@@ -326,9 +326,9 @@ fn main() {
             if MessageBoxW(
                 None,
                 w!(
-                    "安装程序和净空需要 Microsoft Edge WebView2 Runtime。\n\n是否打开微软官方下载页？安装 Evergreen 运行时后，请重新打开本程序。"
+                    "安装程序和轻卸需要 Microsoft Edge WebView2 Runtime。\n\n是否打开微软官方下载页？安装 Evergreen 运行时后，请重新打开本程序。"
                 ),
-                w!("AppZero 净空 · 需要 WebView2"),
+                w!("AppZero 轻卸 · 需要 WebView2"),
                 MB_YESNO | MB_ICONINFORMATION,
             ) == IDYES
             {
@@ -346,13 +346,13 @@ fn main() {
     }
     if let Err(error) = run() {
         let detail = wide(&format!(
-            "无法打开净空安装程序。\n\n{error:#}\n\n请确认已安装 Microsoft Edge WebView2 Runtime，然后重新打开安装程序。"
+            "无法打开轻卸安装程序。\n\n{error:#}\n\n请确认已安装 Microsoft Edge WebView2 Runtime，然后重新打开安装程序。"
         ));
         unsafe {
             let _ = MessageBoxW(
                 None,
                 PCWSTR(detail.as_ptr()),
-                w!("AppZero 净空 · 安装程序"),
+                w!("AppZero 轻卸 · 安装程序"),
                 MB_OK | MB_ICONERROR,
             );
         }

@@ -1,10 +1,10 @@
-# AppZero · 净空｜技术选型
+# AppZero · 轻卸｜技术选型
 
 首版面向 Windows 10/11 x64。以 `AppZero.exe` 单文件分发为目标，使用系统 WebView2。本文件保留[初期产品方案](./AppZero-产品方案.md)的选型与初始验收计划。0.9.1 预览版的实际范围、结果和未覆盖项目见[验收报告](../reports/AppZero-验收报告-0.9.1.md)。后续功能和独立可选服务的边界见[维护与重装规划](./AppZero-维护与重装规划.md)。
 
 ## 技术栈
 
-| 层次 | 确定采用 | 在净空中的用途 |
+| 层次 | 确定采用 | 在轻卸中的用途 |
 | --- | --- | --- |
 | 桌面 | [Tauri 2](https://v2.tauri.app/start/frontend/) + WebView2 Evergreen | 承载本地界面、接收系统拖放、连接 Windows 原生功能 |
 | 界面 | React 19 + TypeScript 严格模式 + Vite | 软件清单、关联分析、卸载预演和恢复中心 |
@@ -16,7 +16,7 @@
 | 任务通信 | Tauri Commands + [Channels](https://v2.tauri.app/develop/calling-frontend/) | 前端发起和取消任务，后端分批返回结果与进度 |
 | 数据 | SQLite + [rusqlite](https://docs.rs/crate/rusqlite/latest) 的 bundled 功能，Serde + TOML | 本地索引、关联证据、操作历史和恢复清单，按版本解析 ME3 配置 |
 | 构建与测试 | Node.js 24 + pnpm、Cargo、Vitest、Rust 测试、Playwright Core + 本机 Edge、原生 WebView2 验收程序 | 锁定依赖，分别测试界面、核心和 Windows 桌面流程 |
-| 中文与西文 | 净空圆 AppZero Round + Windows GDI | 由霞鹜 975 圆体与 Nunito 改制，内置三级字重和等宽数字。可选系统或自定义中英文字体，字号 12–18 px |
+| 中文与西文 | 轻卸圆 AppZero Round + Windows GDI | 由霞鹜 975 圆体与 Nunito 改制，内置三级字重和等宽数字。可选系统或自定义中英文字体，字号 12–18 px |
 
 ## 三项关键决策
 

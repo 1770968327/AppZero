@@ -59,7 +59,7 @@ try {
     if((Test-Path -LiteralPath $src) -or $undo.Count -ne 1 -or (Get-FileHash -LiteralPath $undo[0].FullName).Hash -ne $before){throw 'Reversal did not retain tested bytes'}
     if((Get-FileHash -LiteralPath $kept).Hash -ne $before -or (Get-FileHash -LiteralPath $protected[0].FullName).Hash -ne $backupHash){throw 'Original or package changed'}
     Write-Output 'PASS native withdrawal kept the original, the reversible file and the intact package'
-    Invoke-ReinstallButton '退出净空'
+    Invoke-ReinstallButton '退出轻卸'
     if(!$process.WaitForExit(12000) -or $process.ExitCode -ne 0){throw 'Exit failed'}
     $keyName=$sample[0].Name.Replace('AppZeroLab-','AppZero.Test-')
     if((Test-Path -LiteralPath $fixture) -or (Test-Path -LiteralPath "HKCU:\Software\$keyName")){throw 'Native lab cleanup failed'}

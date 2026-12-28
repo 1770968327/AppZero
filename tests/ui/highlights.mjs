@@ -121,7 +121,7 @@ await scenario(
     await nav('偏好设置')
     await click('深色')
     await click('系统字体')
-    await click('净空圆')
+    await click('轻卸圆')
     await nav('软件管理')
     await tabs(current)
     await click('查看 Prism Studio')
