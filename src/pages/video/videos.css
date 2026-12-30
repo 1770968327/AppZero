@@ -36,6 +36,10 @@
   font-weight: 580;
   color: var(--ink);
   font-size: calc(14px * var(--az-scale));
+  transition: color 0.16s;
+}
+.vm-grid.app-row:is(:hover, :focus-within) .vm-ident b {
+  color: var(--nav-ink);
 }
 .vm-ident small {
   color: var(--muted);
@@ -51,6 +55,10 @@
   height: 7px;
   margin-right: 6px;
   vertical-align: 2px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--vm-accent, #95a0b6) 12%, transparent);
+}
+.v-local {
+  --vm-accent: var(--brand);
 }
 .v-qq {
   --vm-accent: #328ee8;
@@ -75,14 +83,27 @@
   place-items: center;
   border-radius: 8px;
   color: var(--subtle);
+  transition:
+    background 0.16s,
+    color 0.16s;
 }
-.vm-star:hover {
+.vm-star:not(:disabled):is(:hover, :focus-visible) {
   background: var(--light);
   color: var(--brand);
 }
+.vm-star svg {
+  fill: transparent;
+  transition:
+    fill 0.16s,
+    color 0.16s,
+    transform 0.3s cubic-bezier(0.2, 1.62, 0.42, 1);
+}
 .vm-star.fav svg {
-  color: #c88a19;
+  color: #c78a1f;
   fill: #ffc24d;
+}
+.dark .vm-star.fav svg {
+  color: #ffcc6d;
 }
 .vm-status {
   font-size: var(--text-xs);
@@ -97,14 +118,16 @@
   width: 58px;
   height: 39px;
   flex: none;
-  border-radius: 7px;
+  border-radius: 9px;
   overflow: hidden;
   background: linear-gradient(
     145deg,
     var(--light),
     color-mix(in srgb, var(--vm-accent, var(--brand)) 15%, var(--surface))
   );
-  color: var(--vm-accent, var(--brand));
+  color: color-mix(in srgb, var(--vm-accent, var(--brand)) 84%, var(--ink));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vm-accent, var(--brand)) 8%, transparent);
+  transition: box-shadow 0.18s;
 }
 .vm-thumb > svg {
   width: 20px;
@@ -115,16 +138,26 @@
   height: 100%;
   object-fit: cover;
   min-height: 0;
+  transition: transform 0.3s cubic-bezier(0.18, 0.78, 0.22, 1);
 }
 .vm-thumb .vm-play {
   position: absolute;
-  background: #10183468;
+  background: #1018347a;
   padding: 4px;
   color: white;
   border-radius: 50%;
   fill: white;
   width: 19px;
   height: 19px;
+  transition:
+    background 0.18s,
+    transform 0.27s cubic-bezier(0.2, 1.45, 0.46, 1);
+}
+.vm-grid.app-row:is(:hover, :focus-within) .vm-thumb {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--vm-accent, var(--brand)) 18%, transparent);
+}
+.vm-grid.app-row:is(:hover, :focus-within) .vm-play {
+  background: var(--action);
 }
 .vm-thumb.big {
   width: 100%;
@@ -145,6 +178,7 @@
   z-index: 120;
   border: 1px solid var(--line);
   pointer-events: none;
+  transform-origin: var(--radix-tooltip-content-transform-origin);
 }
 .vm-peek .big {
   height: 166px;
@@ -165,7 +199,6 @@
   min-height: 0;
   gap: 13px;
   text-align: center;
-  background: radial-gradient(ellipse 36% 28% at 50% 42%, var(--tint), transparent);
 }
 .vm-start h2 {
   color: var(--ink);
@@ -181,41 +214,120 @@
 .vm-start .row {
   margin-top: 8px;
 }
+.vm-start p span {
+  display: inline-block;
+}
 .vm-art {
-  height: 88px;
+  height: 94px;
   display: grid;
   place-items: center;
   margin-bottom: 6px;
   position: relative;
-  width: 162px;
+  width: 200px;
+}
+.vm-art::before {
+  content: '';
+  position: absolute;
+  inset: -12px -74px;
+  background: url('../../assets/dots.svg') center / 100% 100%;
+  opacity: 0.38;
 }
 .vm-art i {
+  --dx: 0px;
+  --dy: 6px;
+  --roll: 0deg;
   position: absolute;
-  width: 86px;
-  height: 64px;
+  width: 103px;
+  height: 70px;
   border-radius: 14px;
+  overflow: hidden;
+  transform: translate(var(--dx), var(--dy)) rotate(var(--roll));
+  transition: transform 0.36s cubic-bezier(0.22, 1.29, 0.37, 1);
   box-shadow:
-    0 9px 21px #4f49d325,
-    0 0 0 2px var(--surface);
+    inset 0 1px 0 #ffffff70,
+    inset 18px 13px 40px -11px var(--glaze),
+    inset 0 -1px 0 #00000015,
+    0 0 0 2px var(--surface),
+    0 10px 24px color-mix(in srgb, var(--action) 20%, transparent);
 }
 .vm-art i:first-child {
-  background: linear-gradient(135deg, #76ddff, #4385ff);
-  transform: translate(-27px, -4px) rotate(-14deg);
+  --dx: -36px;
+  --dy: -4px;
+  --roll: -14deg;
+  --glaze: #90fcff;
+  background: #529bfa;
+}
+.vm-art i:first-child::before {
+  content: '';
+  position: absolute;
+  inset: 13px auto auto 12px;
+  width: 13px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f7fdff;
+}
+.vm-art i:first-child::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #3486df;
+  clip-path: polygon(0 39%, 22% 67%, 100% 0, 100% 100%, 0 100%);
 }
 .vm-art i:nth-child(2) {
-  background: linear-gradient(135deg, #f2b7ff, #9683ff);
-  transform: translate(27px, -4px) rotate(14deg);
+  --dx: 36px;
+  --dy: -4px;
+  --roll: 14deg;
+  --glaze: var(--shade);
+  background: color-mix(in srgb, #ffa9d3 58%, var(--shade));
+}
+.vm-art i:nth-child(2)::before {
+  content: '';
+  position: absolute;
+  inset: auto -40px -27px auto;
+  width: 72px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--shade);
+  box-shadow: -41px 16px 0 #ffffff40;
 }
 .vm-art i:last-child {
   display: grid;
   place-items: center;
-  background: linear-gradient(140deg, #8296ff, #5543f0);
-  transform: translateY(6px);
+  padding-top: 12px;
+  --glaze: var(--shade);
+  background: var(--action);
+}
+.vm-art i:last-child::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 11px;
+  height: 14px;
+  transform: skewX(-32deg);
+  color: #ffffffa6;
+  background: currentColor;
+  box-shadow:
+    23px 0,
+    46px 0,
+    69px 0,
+    92px 0;
+}
+.vm-art i:last-child::after {
+  content: '';
+  position: absolute;
+  inset: 0 43%;
+  background: #ffffff40;
+  box-shadow: 0 0 14px 5px #ffffff30;
+  transform: translateX(-750%) skewX(-22deg);
 }
 .vm-art svg {
-  color: white;
-  width: 33px;
-  height: 33px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  padding: 8px 7px 8px 9px;
+  color: var(--action);
+  background: white;
+  box-shadow: 0 3px 8px #0001;
 }
 .vm-fields {
   display: grid;
@@ -262,6 +374,10 @@
   border-radius: 11px;
   padding: 12px 15px;
   user-select: text;
+  box-shadow: inset 0 0 0 1px var(--light-line);
+}
+.vm-box:focus-within {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 35%, var(--line));
 }
 .vm-box small,
 .vm-review small {
@@ -272,8 +388,34 @@
   color: var(--muted);
 }
 .vm-options .tabs {
+  position: sticky;
+  top: -1px;
+  z-index: 2;
+  background: var(--surface);
   margin-bottom: 18px;
   border-bottom: 1px solid var(--line);
+}
+.vm-options .modal-body {
+  scroll-padding-block: 52px 10px;
+}
+.vm-options .vm-chips:has(label) {
+  gap: 6px;
+}
+.vm-options .vm-chips label {
+  padding: 5px 9px;
+  border-radius: 9px;
+  font-size: var(--text-sm);
+  background: var(--light);
+  transition:
+    color 0.16s,
+    background-color 0.16s;
+}
+.vm-options .vm-chips label:has([data-state='checked']) {
+  background: var(--tint);
+  color: var(--nav-ink);
+}
+.vm-options .vm-chips label:is(:hover, :focus-within) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 35%, var(--line));
 }
 .vm-options .vm-line select {
   background: var(--surface);
@@ -289,6 +431,7 @@
 .vm-hint {
   display: flex;
   gap: 11px;
+  background: linear-gradient(113deg, var(--faint), var(--light));
 }
 .vm-hint svg {
   flex: none;
@@ -312,6 +455,13 @@
 }
 .vm-filter .inline-link {
   flex: none;
+  border-radius: 8px;
+  padding: 4px 8px;
+  color: var(--nav-ink);
+  background-color: var(--tint);
+}
+.vm-filter .inline-link:hover {
+  background-color: var(--nav-active);
 }
 .vm-review {
   min-width: 0;
@@ -328,6 +478,37 @@
 }
 .vm-review small.warn-text {
   color: var(--warn);
+}
+.vm-usage {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.vm-usage strong {
+  color: var(--brand);
+  font-size: calc(19px * var(--az-scale));
+}
+.vm-usage .vm-line > span {
+  font-size: var(--text-sm);
+}
+.vm-track {
+  margin-top: 5px;
+  height: 6px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--light-line);
+}
+.vm-track i {
+  display: block;
+  border-radius: inherit;
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--vm-accent, var(--brand)) 74%, var(--surface)),
+    var(--vm-accent, var(--brand))
+  );
 }
 .vm-foot {
   gap: 12px;
@@ -347,6 +528,67 @@
 }
 .vm-bar .tabs {
   gap: clamp(9px, 1.35vw, 26px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.motion-off) .vm-art i {
+    animation: vm-deal 0.48s cubic-bezier(0.16, 0.87, 0.27, 1.15) backwards;
+  }
+  :root:not(.motion-off) .vm-art i:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  :root:not(.motion-off) .vm-art i:last-child {
+    animation-delay: 80ms;
+  }
+  :root:not(.motion-off) .vm-art i:last-child::after {
+    animation: vm-gleam 0.65s 0.32s ease-out;
+  }
+  :root:not(.motion-off) .vm-start:has(.row button:is(:hover, :focus-visible)) .vm-art i:first-child {
+    transform: translate(-45px, -7px) rotate(-20deg);
+  }
+  :root:not(.motion-off) .vm-start:has(.row button:is(:hover, :focus-visible)) .vm-art i:nth-child(2) {
+    transform: translate(45px, -7px) rotate(20deg);
+  }
+  :root:not(.motion-off) .vm-grid.app-row:is(:hover, :focus-within) .vm-thumb img {
+    transform: scale(1.06);
+  }
+  :root:not(.motion-off) .vm-grid.app-row:is(:hover, :focus-within) .vm-play {
+    transform: scale(1.13);
+  }
+  :root:not(.motion-off) .vm-star:not(:disabled):is(:hover, :focus-visible) svg {
+    transform: rotate(-9deg) scale(1.14);
+  }
+  :root:not(.motion-off) .vm-star:not(:disabled):active svg {
+    transform: scale(0.78);
+    transition-duration: 0.07s;
+  }
+  :root:not(.motion-off) :is(.vm-filter, .vm-batch, .vm-peek, .vm-options .vm-fields) {
+    animation: vm-reveal 0.2s cubic-bezier(0.22, 0.83, 0.2, 1);
+  }
+  :root:not(.motion-off) .vm-track i {
+    animation: vm-usage 0.48s cubic-bezier(0.17, 0.8, 0.2, 1);
+  }
+}
+@keyframes vm-deal {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.85);
+  }
+}
+@keyframes vm-gleam {
+  to {
+    transform: translateX(750%) skewX(-22deg);
+  }
+}
+@keyframes vm-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes vm-usage {
+  from {
+    transform: scaleX(0);
+  }
 }
 @media (max-width: 1120px) {
   .vm-actions .btn span,
@@ -416,10 +658,12 @@
 }
 @media (max-height: 535px) {
   .vm-art {
-    display: none;
+    height: 42px;
+    transform: scale(0.55);
+    margin-bottom: 4px;
   }
   .vm-start h2 {
-    font-size: 16px;
+    font-size: clamp(16px, calc(16px * var(--az-scale)), 20px);
   }
 }
 @media (max-width: 1000px) {

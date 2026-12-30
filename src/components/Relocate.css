@@ -32,8 +32,12 @@
 .azm-ack button {
   flex: none;
 }
-.azm-destination:hover {
+.azm-destination:is(:hover, :focus-visible) {
   border-color: var(--brand);
+}
+.azm-destination[data-chosen] {
+  border-color: var(--edge);
+  background: var(--tint);
 }
 .azm-card {
   padding: 17px 18px;
@@ -44,6 +48,17 @@
   font-size: var(--text-xs);
   line-height: 1.68;
   overflow-wrap: anywhere;
+  box-shadow: var(--paper-shadow);
+}
+.azm-card:focus-within {
+  border-color: var(--edge);
+}
+.azm-card[data-picked] {
+  background: linear-gradient(135deg, var(--faint), var(--surface) 70%);
+  border-color: var(--shade);
+  box-shadow:
+    inset 3px 0 var(--brand),
+    var(--paper-shadow);
 }
 .azm-heading,
 .azm-options {
@@ -59,17 +74,50 @@
   user-select: text;
 }
 .azm-paths {
-  padding: 9px 12px;
+  padding: 8px 12px;
   background: var(--light);
   border-radius: 10px;
   margin-top: 10px;
 }
 .azm-path {
   line-height: 1.65;
+  min-height: 28px;
+  padding-left: 18px;
+  position: relative;
+}
+.azm-path::before,
+.azm-path:has(+ .azm-path)::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.azm-path::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  top: 10px;
+  left: 1px;
+  border: 2px solid var(--subtle);
+}
+.azm-path:has(+ .azm-path)::after {
+  top: 19px;
+  height: calc(100% - 10px);
+  left: 4px;
+  border-left: 2px solid var(--strong-line);
+}
+.azm-paths[data-plan] .azm-path::after {
+  border-left-style: dotted;
+}
+.azm-path:nth-child(2)::before {
+  border-color: var(--brand);
+  background: var(--brand);
+  box-shadow: 0 0 0 3px var(--edge);
 }
 .azm-path > span:first-child {
   flex: none;
   width: 5em;
+  align-self: flex-start;
+  padding-top: max(0px, 14px - 0.825em);
 }
 .azm-path > span:nth-child(2) {
   color: var(--ink);
@@ -91,6 +139,50 @@
   line-height: 1.5;
   font-size: var(--text-xs);
   padding: 9px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.motion-off) .azm-card {
+    transition:
+      border-color 180ms,
+      box-shadow 180ms;
+  }
+  :root:not(.motion-off) .azm-destination svg,
+  :root:not(.motion-off) .azm-destination {
+    transition:
+      translate 300ms var(--ease-bounce),
+      border-color 160ms,
+      background-color 160ms;
+  }
+  :root:not(.motion-off) .azm-destination:is(:hover, :focus-visible) svg:last-child {
+    translate: 3px;
+  }
+  :root:not(.motion-off) .azm-card:nth-child(-n + 4) .azm-path::after {
+    transform-origin: top;
+    animation: azm-connect 250ms 80ms var(--ease-out) backwards;
+  }
+  :root:not(.motion-off) .azm-card:nth-child(-n + 4) .azm-path:nth-child(2)::before,
+  :root:not(.motion-off) .azm-destination[data-chosen] svg:first-child {
+    animation: azm-arrive 270ms 170ms var(--ease-bounce) backwards;
+  }
+  :root:not(.motion-off) :is(.azm-toolbar, .azm-state, .azm-ack) {
+    animation: azm-reveal 210ms var(--ease-out);
+  }
+}
+@keyframes azm-connect {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes azm-arrive {
+  from {
+    transform: scale(0.2);
+  }
+}
+@keyframes azm-reveal {
+  from {
+    opacity: 0.6;
+    transform: translateY(5px);
+  }
 }
 @container (max-width:650px) {
   .azm-toolbar {

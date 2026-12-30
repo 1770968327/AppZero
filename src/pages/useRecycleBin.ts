@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { call } from '@/lib/api'
 import { get, runTask, toast } from '@/lib/state'
-import { cleanText, matches } from '@/lib/utils'
+import { cleanText, matches, searchTerms } from '@/lib/utils'
 
 export interface RecycledItem {
   id: string
@@ -142,16 +142,22 @@ export function useRecycleBin() {
     })
   }, [snapshot, sort])
   const all = useMemo(() => sorted.filter((row) => !row.blocked), [sorted])
-  const rows = useMemo(
-    () =>
-      sorted.filter(
-        (item) =>
-          (filter === 'all' || (filter === 'folder') === item.folder) && matches(query, item.name, item.from),
-      ),
-    [sorted, filter, query],
+  const rows = useMemo(() => {
+    const terms = searchTerms(query)
+    if (!terms.length && filter === 'all') return sorted
+    return sorted.filter(
+      (item) =>
+        (filter === 'all' || (filter === 'folder') === item.folder) && matches(terms, item.name, item.from),
+    )
+  }, [sorted, filter, query])
+  const selected = useMemo(
+    () => (chosen.size ? rows.filter((r) => chosen.has(r.id) && !r.blocked) : []),
+    [rows, chosen],
   )
-  const selected = useMemo(() => rows.filter((r) => chosen.has(r.id) && !r.blocked), [rows, chosen])
-  const available = useMemo(() => rows.filter((r) => !r.blocked), [rows])
+  const available = useMemo(
+    () => (rows === sorted ? all : rows.filter((r) => !r.blocked)),
+    [all, rows, sorted],
+  )
   const clear = () => {
     choose(new Set())
     anchor.current = ''

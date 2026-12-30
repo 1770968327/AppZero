@@ -56,8 +56,8 @@ export type Config = {
     noMonth: boolean
   }
 }
-export type Step = { id: string; from: string; to: string; hash: string; size: number }
-export type Issue = { path: string; reason: string }
+type Step = { id: string; from: string; to: string; hash: string; size: number }
+type Issue = { path: string; reason: string }
 export type Ticket = { id: string; time: number; mode: Mode; step: Step }
 export type Proposal = { id: string; mode: Mode; entries: Step[]; skipped: Issue[]; bytes: number }
 export type Result = {

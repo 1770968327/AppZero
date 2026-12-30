@@ -92,7 +92,9 @@ export const useAZ = create<State>(() => ({
 }))
 export const get = useAZ.getState
 export const set = useAZ.setState
+let windowRequest = 0
 export function go(page: Page, componentQuery = '') {
+  windowRequest++
   set({
     page,
     manageMods: false,
@@ -275,6 +277,21 @@ export async function receiveLaunch(libraryFocus: (tab: 'store', query: string) 
     if (activeTrace) set({ activeTrace })
   } else await inspectDrop(msg.paths)
 }
+export async function restorePoint() {
+  if (
+    !(await ask(
+      '请求 Windows 创建还原点？',
+      '需要管理员授权。此操作依赖 Windows 系统保护设置，系统可能复用近期的还原点。请另行备份重要文件。',
+      '请求创建',
+    ))
+  )
+    return
+  const status = await run<string>('等待 Windows 系统保护', { op: 'restorePoint' }, false)
+  if (status) {
+    bump()
+    toast(status)
+  }
+}
 export async function plan(ids: string[], mode: Mode) {
   if (!ids.length) return
   const data = await run<Plan>(mode === 'remains' ? '复查卸载后的残留' : '正在生成预演', {
@@ -302,25 +319,44 @@ export async function report(
   if (result) toast('已导出 ' + leaf(result))
 }
 
-const needs = new Set<string>()
+// A fast scroll can mount hundreds of icons within a single batch interval.
+// Only queue icons that still have a consumer when the request starts.
+const needs = new Map<string, { count: number }>()
+const fetchingIds = new Set<string>()
 let fetching = false
 export function wantIcon(id: string) {
-  if (Object.hasOwn(get().images, id)) return
-  needs.add(id)
+  if (Object.hasOwn(get().images, id) || fetchingIds.has(id)) return
+  const request = needs.get(id) ?? { count: 0 }
+  if (!request.count) needs.set(id, request)
+  request.count++
   if (!fetching) {
     fetching = true
     window.setTimeout(loadIcons, 35)
   }
+  return () => {
+    // A failed batch may already have been retried by a different row.
+    if (--request.count === 0 && needs.get(id) === request) needs.delete(id)
+  }
 }
 async function loadIcons() {
-  const ids = Array.from(needs).slice(0, 20)
-  ids.forEach((id) => needs.delete(id))
+  const ids: string[] = []
+  for (const id of needs.keys()) {
+    needs.delete(id)
+    fetchingIds.add(id)
+    ids.push(id)
+    if (ids.length === 20) break
+  }
+  if (!ids.length) {
+    fetching = false
+    return
+  }
   try {
     const images = await call<Record<string, string>>({ op: 'icons', ids })
     set((s) => ({ images: { ...s.images, ...Object.fromEntries(ids.map((id) => [id, ''])), ...images } }))
   } catch {
     /* use monograms if an icon resource is unavailable */
   }
+  fetchingIds.clear()
   if (needs.size) window.setTimeout(loadIcons, 30)
   else fetching = false
 }
@@ -402,8 +438,30 @@ export async function registration(id: string, extra?: string) {
   if (data) set({ registration: data })
 }
 export async function selectWindow() {
-  const list = await safe<WindowTarget[]>({ op: 'windows' })
-  if (list) set({ windows: list })
+  const request = ++windowRequest
+  const page = get().page
+  // Enumerating other applications can take longer than opening a local
+  // detail. An old answer must not replace the user's newer interaction.
+  const current = () => {
+    const s = get()
+    return (
+      request === windowRequest &&
+      page === s.page &&
+      !s.detail &&
+      !s.plan &&
+      !s.lookup &&
+      !s.busy &&
+      !s.confirm &&
+      !s.registration &&
+      !document.querySelector('[role=dialog],[role=alertdialog]')
+    )
+  }
+  try {
+    const windows = await call<WindowTarget[]>({ op: 'windows' })
+    if (current()) set({ windows })
+  } catch (error) {
+    if (current()) fail(error)
+  }
 }
 export function showOutcome(title: string, items: Outcome[], message?: string, target?: Page) {
   bump()

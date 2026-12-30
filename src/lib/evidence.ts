@@ -12,7 +12,7 @@ export type Branch = {
   owner: string
   appName: string
 }
-export const titles: Record<string, string> = {
+const titles: Record<string, string> = {
   service: '系统服务',
   driver: '驱动程序',
   com: 'COM 组件',

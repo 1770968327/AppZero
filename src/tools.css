@@ -14,28 +14,28 @@
   overflow: hidden;
   flex: none;
   margin: 0 0 12px;
-  background: linear-gradient(113deg, var(--faint) 10%, var(--tint) 107%);
+  background: linear-gradient(to right, var(--faint), var(--tint));
   border: 1px solid color-mix(in srgb, var(--tint), var(--shade) 24%);
 }
-.tool-banner:before {
-  content: '';
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  position: absolute;
-  background:
-    radial-gradient(closest-side at 78% 4%, #94e6ff55, transparent),
-    radial-gradient(380px 200px at 103% 125%, #9a75fd44, transparent);
-}
-.tool-banner:after {
+.tool-banner::after {
   content: '';
   position: absolute;
   z-index: -1;
   inset: 0 0 0 auto;
-  width: 46%;
-  background: radial-gradient(circle, var(--shade) 0.9px, transparent 1.2px) 3px 6px/16px 16px;
+  width: 40%;
+  background: url('./assets/dots.svg') center right / 100% 100%;
   opacity: 0.38;
-  mask-image: linear-gradient(to right, transparent, black);
+  pointer-events: none;
+}
+/* Composite the artwork independently of the text while the page folds.
+   Limit this to the one summary at the top, never to list items. */
+.tool-banner,
+.tool-banner::after,
+.tool-banner :is(.orb-art, .orbit-tile > div),
+.vault-summary,
+.vault-summary .recovery-stack {
+  backface-visibility: hidden;
+  will-change: transform;
 }
 .tool-banner p {
   font-size: calc(13px * var(--az-scale));
@@ -660,55 +660,6 @@ select:focus-visible {
   font-size: calc(13px * var(--az-scale));
   width: 100%;
 }
-.theme-sample {
-  --demo-bg: white;
-  --demo-nav: #eef0fd;
-  --demo-fg: #d1d7ea;
-  background: var(--demo-bg);
-  height: 76px;
-  width: 100%;
-  display: flex;
-  gap: 10%;
-  border-bottom: 1px solid var(--line);
-}
-.theme-sample.dark {
-  --demo-bg: #22293e;
-  --demo-nav: #161c2e;
-  --demo-fg: #485476;
-}
-.theme-sample.system {
-  background: linear-gradient(113deg, #fff 54%, #22293e 54.5%);
-}
-.theme-sample > div:first-child {
-  width: 24%;
-  height: 100%;
-  background: var(--demo-nav);
-  padding-top: 16px;
-}
-.theme-sample > div:first-child:after {
-  content: '';
-  display: block;
-  width: 70%;
-  height: 7px;
-  border-radius: 5px;
-  background: var(--action);
-  margin: auto;
-}
-.theme-sample > div:last-child {
-  width: 51%;
-  padding-top: 18px;
-}
-.theme-sample i {
-  display: block;
-  height: 5px;
-  background: var(--demo-fg);
-  border-radius: 8px;
-  margin-bottom: 10px;
-}
-.theme-sample i:first-child {
-  width: 48%;
-  background: var(--shade);
-}
 .setting-row {
   min-height: 57px;
   padding: 12px 0;
@@ -907,12 +858,6 @@ select:focus-visible {
 }
 .event-row > span:last-of-type {
   max-width: 115px;
-}
-.toast {
-  pointer-events: none;
-}
-.toast button {
-  pointer-events: auto;
 }
 .modal-title {
   overflow-wrap: anywhere;

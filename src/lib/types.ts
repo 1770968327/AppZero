@@ -1,4 +1,4 @@
-export type Kind = 'desktop' | 'store' | 'portable' | 'orphan'
+type Kind = 'desktop' | 'store' | 'portable' | 'orphan'
 export type Page =
   | 'library'
   | 'discover'

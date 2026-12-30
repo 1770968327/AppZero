@@ -25,6 +25,7 @@ export type GameEdit = (
 ) => Promise<Game | undefined>
 export type Art = {
   src: string
+  cacheTag?: string
   width: number
   height: number
   icon: boolean
@@ -54,6 +55,7 @@ const supported: Record<string, string[]> = {
   'steam-570940': ['darksoulsremastered'],
 }
 export function profilesFor(game: Game, profiles: Profile[]) {
+  if (!profiles.length) return []
   const names = new Set([
     ...(supported[game.id] ?? []),
     ...[game.title, leaf(game.exe).replace(/\.exe$/i, ''), leaf(game.location)]

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState, type ComponentType, type Ref } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useState, type ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/react'
 import { Tooltip } from 'radix-ui'
@@ -33,7 +33,6 @@ import {
   boot,
   fail,
   inspectDrop,
-  prefs,
   browse,
   selectWindow,
   stopMonitor,
@@ -41,48 +40,73 @@ import {
 } from './lib/state'
 import type { Page, Trace } from './lib/types'
 import { win, call } from './lib/api'
+import { deferredView } from './lib/deferredView'
 import { attachVideoTimer } from './lib/videoTimer'
 import { attachVideoSearch, useVideoSearch } from './lib/videoSearch'
 import { SearchSlot } from './components/VideoSearchSlot'
 import { attachExitGuard } from './lib/exit'
 import { useTypography } from './lib/typography'
+import { toggleTheme, useDarkMode, useMotionEnabled } from './lib/appearance'
+import { finishThemeChange } from './lib/mirrorTheme'
 import { listen } from '@tauri-apps/api/event'
 import { receiveLaunch } from './lib/state'
 import { Overlays, Menu, spring, IconButton, easing, Pill } from './components/common'
 import { SidebarBrand } from './components/SidebarBrand'
+import { LiquidMark, WindowActivity } from './components/Activity'
 import { DropArt } from './components/artwork'
 import { navPage, sections } from './components/SectionHeader'
 import { InspectDialogs } from './components/Inspect'
 import { RegistrationDialog } from './components/Registration'
 import { PlanDialogs } from './components/Plan'
 import Library, { libraryFocus } from './pages/Library'
-import Discovery from './pages/Discovery'
-import Space from './pages/Space'
-import Monitor from './pages/Monitor'
-import Startup from './pages/Startup'
-import Vault from './pages/Vault'
-import HistoryPage from './pages/History'
-import SettingsPage from './pages/Settings'
+import './pages/SystemTools.css'
+import './pages/Recovery.css'
 import './style.css'
 import './tools.css'
 import './pages/Games.css'
+import './interaction.css'
 
-const Videos = lazy(() => import('./pages/Videos'))
-const Transfer = lazy(() => import('./pages/Transfer'))
-const Games = lazy(() => import('./pages/Games'))
 const ReleaseNotes = lazy(() => import('./components/ReleaseNotes'))
-const views: Record<Page, ComponentType> = {
-  library: Library,
-  transfer: Transfer,
-  discover: Discovery,
-  mods: Games,
-  videos: Videos,
-  space: Space,
-  monitor: Monitor,
-  startup: Startup,
-  vault: Vault,
-  history: HistoryPage,
-  settings: SettingsPage,
+function pageModule(load: () => Promise<{ default: ComponentType }>) {
+  return deferredView(
+    async () => (await load()).default,
+    <div className="loading" role="status">
+      <LiquidMark />
+      正在打开…
+    </div>,
+  )
+}
+const views: Record<Exclude<Page, 'library'>, ReturnType<typeof pageModule>> = {
+  mods: pageModule(() => import('./pages/Games')),
+  videos: pageModule(() => import('./pages/Videos')),
+  discover: pageModule(() => import('./pages/Discovery')),
+  space: pageModule(() => import('./pages/Space')),
+  startup: pageModule(() => import('./pages/Startup')),
+  transfer: pageModule(() => import('./pages/Transfer')),
+  settings: pageModule(() => import('./pages/Settings')),
+  monitor: pageModule(() => import('./pages/Monitor')),
+  vault: pageModule(() => import('./pages/Vault')),
+  history: pageModule(() => import('./pages/History')),
+}
+function preloadPages() {
+  if (!window.requestIdleCallback) return
+  const queue = Object.values(views)
+  const resume = () => {
+    idle = requestIdleCallback(next)
+  }
+  const next = () => {
+    if (document.hidden) {
+      document.addEventListener('visibilitychange', resume, { once: true })
+      return
+    }
+    queue.shift()?.preload()
+    if (queue.length) resume()
+  }
+  let idle = requestIdleCallback(next)
+  return () => {
+    cancelIdleCallback(idle)
+    document.removeEventListener('visibilitychange', resume)
+  }
 }
 const nav: [Page, string, LucideIcon][] = [
   ['library', sections.library.title, LayoutGrid],
@@ -108,6 +132,7 @@ const shortcuts: Page[] = [
   'transfer',
 ]
 function Sidebar({ drag, dark }: { drag: boolean; dark: boolean }) {
+  const animate = useMotionEnabled()
   const page = useAZ((s) => navPage(s.page)),
     watching = useAZ((s) => !!s.activeTrace),
     searching = useVideoSearch((s) => s.active),
@@ -122,16 +147,28 @@ function Sidebar({ drag, dark }: { drag: boolean; dark: boolean }) {
     <button
       type="button"
       key={id}
+      id={'nav-' + id}
       aria-current={page === id ? 'page' : undefined}
       className="nav-btn"
+      onPointerEnter={id === 'library' ? undefined : views[id].preload}
+      onFocus={id === 'library' ? undefined : views[id].preload}
       onClick={() => go(id)}
       title={label}
     >
       {page === id && (
         <motion.div
           className="nav-active"
-          layoutId={id === 'settings' ? undefined : 'current-nav'}
+          layoutId={id === 'settings' || !animate ? undefined : 'current-nav'}
+          transition={{ layout: { type: 'spring', stiffness: 540, damping: 40, mass: 0.8 } }}
           aria-hidden="true"
+        />
+      )}
+      {page === id && (
+        <motion.i
+          aria-hidden
+          className="nav-track"
+          layoutId={id === 'settings' || !animate ? undefined : 'nav-track'}
+          transition={{ layout: { type: 'spring', stiffness: 450, damping: 25, mass: 0.65 } }}
         />
       )}
       <Icon size={18} strokeWidth={page === id ? 2.15 : 1.8} />
@@ -166,8 +203,8 @@ function Sidebar({ drag, dark }: { drag: boolean; dark: boolean }) {
           <motion.button
             className="drop-zone"
             aria-label="拖入识别或选择文件"
-            whileHover="up"
-            whileTap={{ scale: 0.97 }}
+            whileHover={animate ? 'up' : undefined}
+            whileTap={animate ? { scale: 0.97 } : undefined}
           >
             <DropArt active={drag} />
             <HardDriveDownload className="compact-drop" size={19} />
@@ -193,8 +230,8 @@ function Sidebar({ drag, dark }: { drag: boolean; dark: boolean }) {
 
 function Titlebar({ dark }: { dark: boolean }) {
   const [max, setMax] = useState(false)
-  const info = useAZ((s) => s.info),
-    watching = useAZ((s) => !!s.activeTrace)
+  const info = useAZ((s) => s.info)
+  const animate = useMotionEnabled()
   useEffect(() => {
     if (!win) return
     const update = () => win!.isMaximized().then(setMax).catch(fail)
@@ -207,31 +244,22 @@ function Titlebar({ dark }: { dark: boolean }) {
   return (
     <div className="titlebar" data-tauri-drag-region>
       {info?.lab && <Pill tone="warn">隔离测试</Pill>}
-      {watching && (
-        <button className="live-indicator" onClick={() => go('monitor')}>
-          <span className="live-dot" />
-          正在跟踪
-        </button>
-      )}
-      <div className="spacer" data-tauri-drag-region />
+      <WindowActivity />
       <IconButton label="从运行窗口定位软件" onClick={selectWindow}>
         <MousePointer2 size={16} />
       </IconButton>
       <IconButton
         label={dark ? '切换浅色' : '切换深色'}
-        onClick={() => prefs({ theme: dark ? 'light' : 'dark' })}
+        onClick={(event) => toggleTheme(event.currentTarget)}
       >
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.span
-            key={String(dark)}
-            initial={{ rotate: -65, scale: 0.6, opacity: 0 }}
-            animate={{ rotate: 0, scale: 1, opacity: 1 }}
-            exit={{ rotate: 65, scale: 0.6, opacity: 0 }}
-            transition={{ duration: 0.13 }}
-          >
-            {dark ? <Sun size={17} /> : <Moon size={16} />}
-          </motion.span>
-        </AnimatePresence>
+        <motion.span
+          key={String(dark)}
+          initial={animate ? { rotate: -42, scale: 0.84 } : false}
+          animate={{ rotate: 0, scale: 1 }}
+          transition={animate ? { ...spring, damping: 21 } : { duration: 0 }}
+        >
+          {dark ? <Sun size={17} /> : <Moon size={16} />}
+        </motion.span>
       </IconButton>
       <div className="window-divider" />
       <button className="win-btn" aria-label="最小化" onClick={() => win?.minimize().catch(fail)}>
@@ -251,10 +279,28 @@ function Titlebar({ dark }: { dark: boolean }) {
   )
 }
 
+function visitFromShortcut(page: Page) {
+  const from = document.activeElement
+  go(page)
+  // The page exists even when its lazy module hasn't loaded yet. Let Tab
+  // enter the new content without activating the first action on Enter.
+  requestAnimationFrame(() => {
+    const focused = document.activeElement
+    if (get().page !== page || (focused !== from && focused !== document.body)) return
+    document.querySelector<HTMLElement>('.page:not([inert])')?.focus({ preventScroll: true })
+  })
+}
+
 function useShell() {
   const [drag, setDrag] = useState(false)
+  const loading = useAZ((s) => s.loading)
   useEffect(() => {
-    boot().then(() => {
+    // Let the initial inventory and fonts use the WebView bridge first.
+    // Hover and keyboard focus can still request a specific view at any time.
+    if (!loading) return preloadPages()
+  }, [loading])
+  useEffect(() => {
+    initialInventory.then(() => {
       if (win) receiveLaunch(libraryFocus)
     })
     const newLaunch = win && listen('app-intent', () => receiveLaunch(libraryFocus))
@@ -288,7 +334,7 @@ function useShell() {
       }
       if (e.ctrlKey && e.key === ',') {
         e.preventDefault()
-        go('settings')
+        visitFromShortcut('settings')
       }
       if (e.ctrlKey && e.key.toLowerCase() === 'l') {
         e.preventDefault()
@@ -296,7 +342,7 @@ function useShell() {
       }
       if (e.altKey && !e.ctrlKey && /^[0-9]$/.test(e.key)) {
         e.preventDefault()
-        go(shortcuts[Number(e.key)])
+        visitFromShortcut(shortcuts[Number(e.key)])
       }
     }
     window.addEventListener('keydown', hotkey)
@@ -341,31 +387,44 @@ function useShell() {
   return drag
 }
 
-function PageLayer({ ref, page, animate }: { ref?: Ref<HTMLElement>; page: Page; animate: boolean }) {
+type PageProps = { page: Page; animate: boolean }
+function PageLayer({ page, animate }: PageProps) {
   const visible = useIsPresent()
-  const Screen = views[page]
+  const Screen = page === 'library' ? Library : views[page]
   return (
     <motion.section
-      ref={ref}
       className="page"
       data-page={page}
+      tabIndex={-1}
+      aria-labelledby={'nav-' + navPage(page)}
       inert={!visible}
       aria-hidden={!visible || undefined}
-      initial={{ opacity: 0, y: 9, filter: 'blur(3px)' }}
-      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      exit={{ opacity: 0, y: -5, filter: 'blur(1px)', pointerEvents: 'none' }}
-      transition={{ duration: animate ? 0.22 : 0, ease: easing }}
+      initial={animate ? { opacity: 0 } : false}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: animate ? 0.15 : 0, ease: 'easeOut' }}
     >
-      <Suspense
-        fallback={
-          <div className="muted text-sm" role="status">
-            正在打开…
-          </div>
-        }
-      >
-        <Screen />
-      </Suspense>
+      <Screen />
     </motion.section>
+  )
+}
+function PageStack({ page, animate }: PageProps) {
+  const active = navPage(page)
+  const [route, setRoute] = useState<{ active: Page; previous?: Page }>({ active })
+  if (active !== route.active) {
+    setRoute({ active, previous: route.active })
+    return null
+  }
+  // Each section owns its exit. When another shortcut interrupts a fade,
+  // unmount older sections immediately instead of retaining a whole queue
+  // of inert pages and their subscriptions. Reversing still reuses the key.
+  return (
+    <>
+      {animate && route.previous && <AnimatePresence key={route.previous} />}
+      <AnimatePresence key={active} initial={!!route.previous}>
+        <PageLayer key={active} page={page} animate={animate} />
+      </AnimatePresence>
+    </>
   )
 }
 function Shell() {
@@ -374,37 +433,40 @@ function Shell() {
     settings = useAZ((s) => s.settings)
   useTypography(settings)
   const drag = useShell()
-  const [systemDark, systemTheme] = useState(matchMedia('(prefers-color-scheme: dark)').matches)
-  useEffect(() => {
-    const q = matchMedia('(prefers-color-scheme: dark)')
-    const update = () => systemTheme(q.matches)
-    q.addEventListener('change', update)
-    return () => q.removeEventListener('change', update)
-  }, [])
-  const dark = settings.theme === 'dark' || (settings.theme === 'system' && systemDark)
-  useEffect(() => {
+  const dark = useDarkMode(settings.theme)
+  const animate = useMotionEnabled()
+  useLayoutEffect(() => {
     const root = document.documentElement
     root.classList.toggle('dark', dark)
     root.classList.toggle('compact', settings.compact)
     root.classList.toggle('motion-off', !settings.motion)
     root.dataset.accent = settings.themeAccent
+  }, [settings.compact, settings.motion, settings.themeAccent, dark])
+  useLayoutEffect(() => {
+    // The snapshot callback may still have a synchronous React update pending.
+    if (!animate) queueMicrotask(finishThemeChange)
+  }, [animate])
+  useEffect(() => {
     win?.setTheme(dark ? 'dark' : 'light').catch(() => {})
-  }, [settings, dark])
+  }, [dark])
   return (
     <MotionConfig
-      reducedMotion={settings.motion ? 'user' : 'always'}
-      transition={settings.motion ? { duration: 0.22, ease: easing } : { duration: 0 }}
+      reducedMotion={animate ? 'never' : 'always'}
+      transition={animate ? { duration: 0.2, ease: easing } : { duration: 0 }}
     >
       <Tooltip.Provider delayDuration={480} skipDelayDuration={80}>
         <div className="app-shell">
           <Sidebar drag={drag} dark={dark} />
           <main>
             <Titlebar dark={dark} />
-            <div className="page-area">
-              <AnimatePresence mode="popLayout" initial={false}>
-                <PageLayer key={navPage(page)} page={page} animate={settings.motion} />
-              </AnimatePresence>
-            </div>
+            <motion.div
+              className="page-area"
+              initial={animate ? { opacity: 0.15 } : false}
+              animate={{ opacity: 1 }}
+              transition={{ duration: animate ? 0.32 : 0, ease: easing }}
+            >
+              <PageStack page={page} animate={animate} />
+            </motion.div>
           </main>
         </div>
         <AnimatePresence>
@@ -415,7 +477,11 @@ function Shell() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
             >
-              <motion.div initial={{ scale: 0.88, y: 22 }} animate={{ scale: 1, y: 0 }} transition={spring}>
+              <motion.div
+                initial={animate ? { scale: 0.88, y: 22 } : false}
+                animate={{ scale: 1, y: 0 }}
+                transition={animate ? spring : { duration: 0 }}
+              >
                 <DropArt active />
                 <h2>{gameLibrary ? '松开以识别游戏或 ME3 配置' : '松开以识别所属软件'}</h2>
                 <p>只读取文件信息，不会运行或移除文件</p>
@@ -431,4 +497,7 @@ function Shell() {
     </MotionConfig>
   )
 }
+// Overlap the native reads with the first React render. The shell still
+// handles any launch intent after the inventory is ready and listeners exist.
+const initialInventory = boot()
 createRoot(document.getElementById('root')!).render(<Shell />)

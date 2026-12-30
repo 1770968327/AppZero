@@ -384,7 +384,7 @@ impl Desk {
         let mut game =
             self.games.lock().unwrap().get(&r.id).cloned().context("游戏清单已更新，请重新扫描")?;
         match r.op.as_str() {
-            "gameArt" => art::load(sys, db, &game, r.mode == "hero"),
+            "gameArt" => art::load(sys, db, &game, r.mode == "hero", &r.extra),
             "gameArtFill" => online::fill(sys, db, &game, r, job),
             "gameArtSearch" => online::search(sys, db, &game, r, job),
             "gameLaunch" => {

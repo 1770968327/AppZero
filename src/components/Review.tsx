@@ -8,6 +8,9 @@ import {
   RefreshCw,
   ScanSearch,
   ShieldCheck,
+  Activity,
+  FileSearch,
+  AlertCircle,
 } from 'lucide-react'
 import { Button, Empty, Loading, Modal, Note, Pill } from './common'
 import { ask, registration, copyText, reveal, run, safe, toast, useAZ } from '@/lib/state'
@@ -27,11 +30,13 @@ type Process = {
 type Usage = { processes: Process[]; sampled: number; limited: boolean; notice: string }
 
 export function useProcesses(p: Plan) {
-  const [status, update] = useState<Usage>()
+  const [status, update] = useState<Usage | null>()
   useEffect(() => {
     let live = true
+    update(undefined)
     safe<Usage>({ op: 'running', id: p.id }).then((v) => {
-      if (live) update(v)
+      // A manual file scan may have already supplied a more complete result.
+      if (live) update((current) => current ?? v ?? null)
     })
     return () => {
       live = false
@@ -46,7 +51,7 @@ export function ProcessDialog({
   close,
 }: {
   p: Plan
-  status?: Usage
+  status?: Usage | null
   update: (d: Usage) => void
   close: () => void
 }) {
@@ -83,7 +88,16 @@ export function ProcessDialog({
   }
   return (
     <Modal
-      title="运行程序与文件占用"
+      className="process-view"
+      title={
+        <>
+          <Activity size={19} className="brand-text" />
+          运行程序与文件占用
+          {status && (
+            <Pill tone={status.processes.length ? 'warn' : ''}>{status.processes.length} 个进程</Pill>
+          )}
+        </>
+      }
       close={close}
       footer={
         <>
@@ -95,14 +109,18 @@ export function ProcessDialog({
         </>
       }
     >
-      <Note tone={status?.notice ? 'warn' : ''}>
-        {status?.notice ||
-          (checked
-            ? '已向 Windows 查询 ' + status?.sampled + ' 个候选文件。结果反映当前占用，无法覆盖全部文件。'
-            : '已按进程路径匹配软件。可进一步抽查正在使用候选文件的其他程序和服务。')}
-      </Note>
-      {!status ? (
-        <Loading />
+      {status && (
+        <Note tone={status.notice || status.limited ? 'warn' : ''}>
+          {status.notice ||
+            (checked
+              ? '已向 Windows 查询 ' + status.sampled + ' 个候选文件。结果反映当前占用，无法覆盖全部文件。'
+              : '已按进程路径匹配软件。可进一步抽查正在使用候选文件的其他程序和服务。')}
+        </Note>
+      )}
+      {status === undefined ? (
+        <Loading text="正在核对进程路径…" />
+      ) : status === null ? (
+        <Empty icon={AlertCircle} title="暂时无法读取进程" hint="可点击“检查文件占用”重试。" />
       ) : status.processes.length === 0 ? (
         <Empty icon={ShieldCheck} title="暂未发现关联进程" hint="退出应用后仍可能有后台服务写入文件。" />
       ) : (
@@ -120,12 +138,12 @@ export function ProcessDialog({
               )}
               <p className="muted break">{r.path}</p>
               <div className="bar mt-2">
-                <span className="text-xs muted">
+                <span className="text-xs muted break">
                   {r.reason}
-                  {r.blocked ? ' · ' + r.blocked : ''}
+                  {r.blocked && <span className="warn-text"> · {r.blocked}</span>}
                 </span>
                 {!r.blocked && (
-                  <Button size="sm" variant="outline" onClick={() => exit(r)}>
+                  <Button size="sm" variant="outline" aria-haspopup="dialog" onClick={() => exit(r)}>
                     <MonitorOff />
                     请求退出
                   </Button>
@@ -169,7 +187,13 @@ export function Evidence({ item: i, close }: { item: Item; close: () => void }) 
   ]
   return (
     <Modal
-      title="项目依据与影响"
+      className="evidence-view"
+      title={
+        <>
+          <FileSearch size={19} className="brand-text" />
+          项目依据与影响{i.blocked && <Pill tone="warn">已保护</Pill>}
+        </>
+      }
       close={close}
       footer={
         <>
@@ -178,7 +202,7 @@ export function Evidence({ item: i, close }: { item: Item; close: () => void }) 
             复制路径
           </Button>
           {i.registry && plan && ['entry', 'appPath', 'registry', 'setting'].includes(i.kind) && (
-            <Button variant="outline" onClick={() => registration(plan.id, i.id)}>
+            <Button variant="outline" aria-haspopup="dialog" onClick={() => registration(plan.id, i.id)}>
               <Database />
               查看键值
             </Button>
@@ -195,7 +219,11 @@ export function Evidence({ item: i, close }: { item: Item; close: () => void }) 
     >
       <div className="kv-list">
         {fields.map(([s, v]) => (
-          <div key={s}>
+          <div
+            key={s}
+            data-reason={s === '关联依据' || undefined}
+            data-protected={(s === '保护状态' && !!i.blocked) || undefined}
+          >
             <small>{s}</small>
             <div className="break">{v}</div>
           </div>
@@ -204,7 +232,7 @@ export function Evidence({ item: i, close }: { item: Item; close: () => void }) 
       {prefs.ai && prefs.model && (
         <div className="mt-3 mb-3">
           {answer ? (
-            <div className="ai-answer">
+            <div className="ai-answer break" role="status">
               <strong>本机模型说明 · 仅供参考</strong>
               <p>{answer}</p>
             </div>

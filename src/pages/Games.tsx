@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence } from 'motion/react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useReducedMotion } from '@/lib/media'
 import {
   ArrowDownUp,
   Check,
@@ -11,6 +12,7 @@ import {
   Plus,
   Puzzle,
   ScanSearch,
+  Square,
   Star,
 } from 'lucide-react'
 import {
@@ -25,7 +27,7 @@ import {
   SearchField,
 } from '@/components/common'
 import { Foil, GameCard } from '@/components/GameCard'
-import { useFavoriteMotion } from '@/components/gameMotion'
+import { maxFavoriteMoveMs, tapSpring, useFavoriteMotion } from '@/components/gameMotion'
 import { ArtSettings } from '@/components/GameCovers'
 import GameDetails from '@/components/GameDetails'
 import { call, cancel, jobId, pick } from '@/lib/api'
@@ -33,7 +35,7 @@ import { fail, get, run, safe, set, toast, useAZ } from '@/lib/state'
 import { type ArtPolicy, type FillStatus, type Game, type GameEdit, gameName, profilesFor } from '@/lib/games'
 import { readFrame, saveFrame } from '@/lib/gameFrame'
 import type { Profile } from '@/lib/types'
-import { matches } from '@/lib/utils'
+import { matches, searchTerms } from '@/lib/utils'
 import Mods from './Mods'
 
 type Catalogue = { games: Game[]; profiles: Profile[]; artwork: ArtPolicy }
@@ -46,6 +48,7 @@ const filters = [
 ] as const
 const orders = ['默认排序', '按名称', '按平台', '按已知大小'] as const
 const sizes = ['大卡片', '标准卡片', '紧凑卡片'] as const
+const gameNames = new Intl.Collator('zh-CN', { numeric: true })
 function preference(key: string, max: number, initial: number) {
   try {
     const value = Number(localStorage.getItem('appzero:games:' + key) ?? initial)
@@ -130,6 +133,8 @@ export default function Games() {
     drop = useAZ((s) => s.gameDrop)
   // Pointer-driven cards follow the in-app switch independently of OS page transitions.
   const cardMotion = useAZ((s) => s.settings.motion)
+  const reduced = useReducedMotion()
+  const cursor = useId()
   const [data, loaded] = useState<Catalogue>()
   const [error, setError] = useState(false)
   const [scanning, scan] = useState(false)
@@ -139,8 +144,8 @@ export default function Games() {
   const [frame, setFrame] = useState(readFrame)
   const versionFor = (id: string) => artVersions[id] ?? version
   const [fill, queue] = useState<{ games: Game[]; policy: ArtPolicy; bulk: boolean }>()
-  const [progress, report] = useState('')
-  const reload = (id: string) => updateArt((v) => ({ ...v, [id]: jobId() }))
+  const [progress, report] = useState<{ current: number; total: number }>()
+  const reload = useCallback((id: string) => updateArt((v) => ({ ...v, [id]: jobId() })), [])
   const [query, search] = useState('')
   const [filter, choose] = useState<(typeof filters)[number][0]>('all')
   const [sort, order] = useState(() => preference('sort', orders.length - 1, 0))
@@ -149,10 +154,11 @@ export default function Games() {
   const [hidden, showHidden] = useState(false)
   const [candidates, confirm] = useState<Candidates>()
   const wall = useRef<HTMLDivElement>(null)
+  const lastStar = useRef<{ id: string; x: number; y: number; time: number } | null>(null)
   const top = useRef(0)
   const generation = useRef(0)
   const active = data?.games.find((g) => g.id === selected)
-  const refresh = async (notify = false) => {
+  const refresh = useCallback(async (notify = false) => {
     const token = ++generation.current
     scan(true)
     setError(false)
@@ -171,17 +177,7 @@ export default function Games() {
     } finally {
       if (token === generation.current) scan(false)
     }
-  }
-  const edit: GameEdit = async (game, patch) => {
-    const result = await safe<Game>({ op: 'gameEdit', id: game.id, ...patch })
-    if (result) {
-      if (patch.mode === 'favorite' && result.prefs.favorite !== game.prefs.favorite) prepareFavorite(game.id)
-      loaded((d) => d && { ...d, games: d.games.map((g) => (g.id === game.id ? result : g)) })
-      if (patch.mode === 'cover' || patch.mode === 'chooseArt') reload(game.id)
-      if (patch.mode === 'link') void refresh()
-    }
-    return result
-  }
+  }, [])
   const inspect = async (paths: string[]) => {
     const result = await run<Candidates>('识别游戏程序', { op: 'gameCandidates', paths })
     if (!result || get().page !== 'mods' || get().manageMods) return
@@ -202,7 +198,7 @@ export default function Games() {
     }
   }
   useEffect(() => {
-    report('')
+    report(undefined)
     if (!fill || scanning || manage) return
     const { games, policy, bulk } = fill
     const todo = games.filter(
@@ -220,7 +216,7 @@ export default function Games() {
       for (const [i, g] of todo.entries()) {
         if (stopped) return
         token = jobId()
-        if (bulk) report(`${i + 1}/${todo.length}`)
+        if (bulk) report({ current: i + 1, total: todo.length })
         try {
           const result = await call<FillStatus>(
             { op: 'gameArtFill', id: g.id, mode: bulk ? 'missing' : '' },
@@ -243,7 +239,7 @@ export default function Games() {
           `已检查 ${todo.length} 款游戏，补全 ${updated} 张海报${missing ? '，' + missing + ' 款未匹配' : ''}${errors ? '，' + errors + ' 款读取失败' : ''}`,
           errors > 0,
         )
-      report('')
+      report(undefined)
     }
     const delay = window.setTimeout(() => void run(), bulk ? 0 : 800)
     return () => {
@@ -251,7 +247,7 @@ export default function Games() {
       window.clearTimeout(delay)
       if (token) void cancel(token).catch(() => {})
     }
-  }, [fill, scanning, manage])
+  }, [fill, scanning, manage, reload])
   useEffect(() => {
     if (manage) {
       select(undefined)
@@ -261,7 +257,7 @@ export default function Games() {
     return () => {
       generation.current++
     }
-  }, [manage])
+  }, [manage, refresh])
   useEffect(() => {
     if (!manage && drop && !scanning && data) {
       set({ gameDrop: undefined })
@@ -288,27 +284,26 @@ export default function Games() {
     }
     return { visible, hidden, links }
   }, [data])
-  const shown = useMemo(
-    () =>
-      catalogue.visible
-        .filter((g) => {
-          if (filter === 'favorites' && !g.prefs.favorite) return false
-          if (filter === 'mods' && !catalogue.links.get(g.id)?.length) return false
-          return matches(query, gameName(g), g.title, g.platform, g.exe)
-        })
-        .sort((a, b) => {
-          const primary =
-            sort === 0
-              ? Number(b.prefs.favorite) - Number(a.prefs.favorite) || b.lastPlayed - a.lastPlayed
-              : sort === 2
-                ? a.platform.localeCompare(b.platform)
-                : sort === 3
-                  ? b.bytes - a.bytes
-                  : 0
-          return primary || gameName(a).localeCompare(gameName(b), 'zh-CN', { numeric: true })
-        }),
-    [query, filter, sort, catalogue],
-  )
+  const shown = useMemo(() => {
+    const terms = searchTerms(query)
+    return catalogue.visible
+      .filter((g) => {
+        if (filter === 'favorites' && !g.prefs.favorite) return false
+        if (filter === 'mods' && !catalogue.links.get(g.id)?.length) return false
+        return !terms.length || matches(terms, gameName(g), g.title, g.platform, g.exe)
+      })
+      .sort((a, b) => {
+        const primary =
+          sort === 0
+            ? Number(b.prefs.favorite) - Number(a.prefs.favorite) || b.lastPlayed - a.lastPlayed
+            : sort === 2
+              ? a.platform.localeCompare(b.platform)
+              : sort === 3
+                ? b.bytes - a.bytes
+                : 0
+        return primary || gameNames.compare(gameName(a), gameName(b))
+      })
+  }, [query, filter, sort, catalogue])
   const clear = () => {
     choose('all')
     search('')
@@ -318,9 +313,21 @@ export default function Games() {
     shown,
     cardMotion && sort === 0 && filter !== 'favorites' && !manage,
   )
-  const toggle = async (g: Game) => {
-    await edit(g, { mode: 'favorite', flag: !g.prefs.favorite })
-  }
+  const edit = useCallback<GameEdit>(
+    async (game, patch) => {
+      const result = await safe<Game>({ op: 'gameEdit', id: game.id, ...patch })
+      if (result) {
+        if (patch.mode === 'favorite' && result.prefs.favorite !== game.prefs.favorite)
+          prepareFavorite(game.id)
+        loaded((d) => d && { ...d, games: d.games.map((g) => (g.id === game.id ? result : g)) })
+        if (patch.mode === 'cover' || patch.mode === 'chooseArt') reload(game.id)
+        if (patch.mode === 'link') void refresh()
+      }
+      return result
+    },
+    [prepareFavorite, refresh, reload],
+  )
+  const toggle = useCallback((g: Game) => void edit(g, { mode: 'favorite', flag: !g.prefs.favorite }), [edit])
   const manager = (target?: Game) => {
     top.current = wall.current?.scrollTop ?? 0
     set({ manageMods: target ?? 'all' })
@@ -336,7 +343,7 @@ export default function Games() {
             <Button variant="outline" onClick={() => manager()}>
               <Puzzle /> MOD 管理
             </Button>
-            <div className="game-scan">
+            <div className="game-scan" aria-busy={scanning}>
               <Button disabled={scanning} onClick={() => refresh(true)}>
                 <ScanSearch />
                 {scanning ? '扫描中' : '扫描游戏'}
@@ -367,7 +374,13 @@ export default function Games() {
           <div className="tab-list">
             {filters.map(([id, label, Icon]) => (
               <button key={id} aria-pressed={filter === id} onClick={() => choose(id)}>
-                {filter === id && <i />}
+                {filter === id && (
+                  <motion.i
+                    aria-hidden
+                    layoutId={cardMotion && !reduced ? cursor : undefined}
+                    transition={tapSpring}
+                  />
+                )}
                 {Icon && <Icon size={17} />}
                 <span>{label}</span>
               </button>
@@ -376,8 +389,23 @@ export default function Games() {
         </div>
         <div className="row">
           {progress && (
-            <button className="inline-link" title="停止补图" onClick={() => queue(undefined)}>
-              {progress} · 停止
+            <button
+              className="game-fill-progress"
+              title={`正在补全封面 ${progress.current}/${progress.total}，点击停止`}
+              aria-label="停止补图"
+              aria-description={`正在补全封面，第 ${progress.current} 款，共 ${progress.total} 款`}
+              onClick={() => queue(undefined)}
+            >
+              <span
+                aria-hidden
+                className="game-fill-meter"
+                style={{ transform: `scaleX(${progress.current / progress.total})` }}
+              />
+              <span className="num">
+                {progress.current}/{progress.total}
+              </span>
+              <Square size={10} fill="currentColor" />
+              <span>停止</span>
             </button>
           )}
           <button
@@ -472,7 +500,31 @@ export default function Games() {
         </Empty>
       ) : (
         <div className="game-scroll" ref={wall}>
-          <div className="game-grid" data-size={size}>
+          <div
+            className="game-grid"
+            data-size={size}
+            onClickCapture={(event) => {
+              // A second press at the old star position can land on a passing
+              // cover or on the game that just filled the gap.
+              if (!event.detail) return
+              const { clientX: x, clientY: y, timeStamp: time } = event
+              const tile = (event.target as Element)
+                .closest('.game-star')
+                ?.closest<HTMLElement>('[data-game-id]')
+              const id = tile?.dataset.gameId
+              const last = lastStar.current
+              if (
+                last &&
+                (id !== last.id || tile?.dataset.reordering) &&
+                time - last.time < maxFavoriteMoveMs &&
+                Math.hypot(x - last.x, y - last.y) < 8
+              ) {
+                event.stopPropagation()
+                return
+              }
+              lastStar.current = id ? { id, x, y, time } : null
+            }}
+          >
             {shown.map((g) => (
               <GameCard
                 key={g.id}
@@ -481,8 +533,8 @@ export default function Games() {
                 frame={frame}
                 selected={selected === g.id}
                 reduce={!cardMotion}
-                open={() => select(g.id)}
-                star={() => toggle(g)}
+                open={select}
+                star={toggle}
               />
             ))}
           </div>

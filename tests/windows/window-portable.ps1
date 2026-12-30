@@ -8,6 +8,14 @@ $stage=(New-Item -ItemType Directory -Path (Join-Path $root ('.checks\runs\packa
 $travel=Join-Path $stage '仅带走这个包.azpack'
 $key='Native-test-'+[guid]::NewGuid().ToString('N')
 $desk=[Windows.Automation.AutomationElement]::RootElement
+# Some PowerShell builds expose classic dialog controls as panes until
+# the bundled Win32 providers are registered in this test process.
+if(Test-Path -LiteralPath (Join-Path $PSHOME 'UIAutomationClientSideProviders.dll')) {
+    [void]$desk.Current.ControlType
+    Add-Type -AssemblyName UIAutomationClientSideProviders
+    $providers=[UIAutomationClientsideProviders.UIAutomationClientSideProviders]::ClientSideProviderDescriptionTable
+    [Windows.Automation.ClientSettings]::RegisterClientSideProviders($providers)
+}
 function Read-LabPicker {
     $kind=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ClassNameProperty,'#32770')
     $owner=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ProcessIdProperty,$process.Id)
@@ -34,11 +42,16 @@ function Set-LabPicker([string]$Desired) {
         Start-Sleep -Milliseconds 90
     }while($timer.Elapsed.TotalSeconds -lt 9)
     if(!$window){throw 'No Windows picker for this lab process'}
-    Start-Sleep -Milliseconds 370
-    $edits=$window.FindAll($nodes,[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Edit))
-    $field=$edits | Where-Object {$_.Current.AutomationId -in @('1001','1152','1148') -and $_.Current.IsEnabled -and $_.GetSupportedPatterns().ProgrammaticName -contains 'ValuePatternIdentifiers.Pattern'} | Select-Object -First 1
+    # The shell can publish the search edit and file list before the name field.
+    $isEdit=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Edit)
+    $timer.Restart()
+    do {
+        Start-Sleep -Milliseconds 140
+        $edits=$window.FindAll($nodes,$isEdit)
+        $field=$edits | Where-Object {$_.Current.AutomationId -in @('1001','1152','1148') -and $_.Current.IsEnabled -and $_.GetSupportedPatterns().ProgrammaticName -contains 'ValuePatternIdentifiers.Pattern'} | Select-Object -First 1
+    }while(!$field -and $timer.Elapsed.TotalSeconds -lt 8)
     if(!$field){
-        $found=($edits | ForEach-Object {$_.Current.AutomationId}) -join ' '
+        $found=($edits | ForEach-Object {$_.Current.AutomationId} | Sort-Object -Unique) -join ' '
         throw "Name field not available in picker: $found"
     }
     Write-Verbose "Native input $($field.Current.AutomationId)"

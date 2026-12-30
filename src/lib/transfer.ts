@@ -1,6 +1,6 @@
 export type Purpose = 'local' | 'portable'
 export type Conflict = 'keep' | 'copy' | 'replace'
-export type Software = {
+type Software = {
   omitted?: number
   failures?: string[]
   id: string
@@ -24,7 +24,7 @@ export type DataRow = {
   caution?: string
   users: string[]
 }
-export type GameRef = {
+type GameRef = {
   profile: string
   group: string
   index: number
@@ -69,7 +69,7 @@ export type Destination = {
   state: 'new' | 'same' | 'pending' | 'protected' | 'conflict'
   note: string
 }
-export type Match = { owner: string; name: string; installed: string; status: string; directory: string }
+type Match = { owner: string; name: string; installed: string; status: string; directory: string }
 export type Review = {
   warning?: string
   id: string

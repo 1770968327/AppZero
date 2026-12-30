@@ -1,6 +1,6 @@
 [package]
 name = "appzero-setup"
-version = "0.11.3"
+version = "0.11.5"
 description = "AppZero 轻卸 · 安装程序"
 authors = ["AppZero"]
 license-file = "../../LICENSE"

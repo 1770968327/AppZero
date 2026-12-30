@@ -4,7 +4,9 @@
 
 **[下载安装程序 · EXE](https://github.com/1770968327/AppZero/releases/latest/download/AppZero-Setup-x64.exe)**　·　[便携版 · ZIP](https://github.com/1770968327/AppZero/releases/latest/download/AppZero-x64-portable.zip)　·　[全部版本与源码](https://github.com/1770968327/AppZero/releases)　·　[SHA-256 校验值](https://github.com/1770968327/AppZero/releases/latest/download/SHA256SUMS.txt)
 
-**0.11.3 预览版** · [使用手册](./docs/README.md) · [迁移与换盘](./docs/AppZero-迁移与换盘.md) · [33 项功能与限制](./docs/AppZero-功能核对.md) · [验收报告](./docs/reports/AppZero-验收报告.md)
+**0.11.5 预览版** · [使用手册](./docs/README.md) · [迁移与换盘](./docs/AppZero-迁移与换盘.md) · [33 项功能与限制](./docs/AppZero-功能核对.md) · [验收报告](./docs/reports/AppZero-验收报告.md)
+
+本版优化了切页、长列表滚动与搜索。切换深浅色时会从按钮位置展开新主题，后台查找视频时可以在侧栏查看进度。偏好设置中的 **外观与交互 → 界面动效** 可以关闭动态效果。
 
 **[v0.11.3 更新](https://github.com/1770968327/AppZero/releases/tag/v0.11.3)**　AppZero 中文名由「净空」改为「轻卸」。升级后可继续使用原有设置、游戏库、视频库和备份记录。如果资源管理器右键菜单仍显示旧名称，可在 **偏好设置** 中点击 **修复菜单**。
 
@@ -75,7 +77,7 @@ if (!(Test-Path -LiteralPath 'out/staging/AppZero-迁移演练.azpack')) {
 
 ## 在项目里找文件
 
-本机直接运行根目录的 `AppZero.exe`。分发时打开 `out/`，按用途选包。每次打包的 SHA‑256 摘要见 `out/SHA256SUMS.txt`。安装器动效演示保存在 `out/previews/AppZero-Setup.mp4`，其中的用户路径和安装进度为示例。
+本机直接运行根目录的 `AppZero.exe`。分发时打开 `out/`，按用途选包。每次打包的 SHA‑256 摘要见 `out/SHA256SUMS.txt`。本地录制的界面和安装演示保存在 `out/previews/AppZero-Interaction.mp4` 与 `out/previews/AppZero-Setup.mp4`，使用示例资料、路径和进度。
 
 | 文件 | 用途 |
 | --- | --- |

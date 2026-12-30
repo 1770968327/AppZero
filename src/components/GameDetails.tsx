@@ -14,6 +14,7 @@ import {
   ImagePlus,
   Link2,
   Link2Off,
+  LoaderCircle,
   Pencil,
   Play,
   Plus,
@@ -21,9 +22,9 @@ import {
   RotateCcw,
   Save,
   ShieldCheck,
-  Star,
   X,
 } from 'lucide-react'
+import { defaultTones, sampleCover, type CoverTones } from '@/lib/gameFrame'
 import {
   type Game,
   type ArtPolicy,
@@ -50,7 +51,7 @@ import {
 } from '@/lib/state'
 import { pick } from '@/lib/api'
 import { Button, Checkbox, IconButton, Input, Modal, Note } from './common'
-import { Foil, useGameArt } from './GameCard'
+import { FavoriteStar, Foil, useGameArt } from './GameCard'
 import { ArtPicker } from './GameCovers'
 import { gamePress } from './gameMotion'
 
@@ -173,9 +174,15 @@ export default function GameDetails({
   const rowPress = gamePress(enabled, 'row')
   const title = gameName(game)
   const art = useGameArt(game, version)
-  const hero = useGameArt(game, version, true)
-  const backdrop = game.prefs.cover && art ? !art.icon && art.src : hero?.src || (!art?.icon && art?.src)
-  const hue = gameHue(game.id)
+  const poster = art && !art.icon && art.src !== broken ? art : null
+  // Respect custom covers, including while they are loading. Retry the banner only on failure.
+  const hero = useGameArt(game, version, true, !game.prefs.cover || (art !== undefined && !poster))
+  const [colors, tint] = useState<CoverTones>(() => defaultTones(gameHue(game.id)))
+  const coverStyle = {
+    '--tone': colors.hue,
+    '--tone2': colors.accent,
+    '--cover-accent': `hsl(${colors.hue} ${colors.saturation}% 51%)`,
+  } as CSSProperties
   const folders = game.prefs.folders.join('|')
   useEffect(() => {
     let active = true
@@ -243,21 +250,33 @@ export default function GameDetails({
       }}
       title={
         <>
-          <span
-            className="game-banner"
-            style={{ '--tone': hue, '--tone2': hue + 35 } as CSSProperties}
-            aria-hidden
-          >
-            {backdrop && broken !== backdrop ? (
+          <span className="game-banner" style={coverStyle} aria-hidden>
+            {poster ? (
               <img
-                className={hero ? '' : 'game-portrait'}
+                className="game-portrait"
                 alt=""
                 draggable={false}
-                src={backdrop}
-                onError={() => markBroken(backdrop)}
+                src={poster.src}
+                onLoad={(event) => tint(sampleCover(poster, event.currentTarget))}
+                onError={() => markBroken(poster.src)}
               />
             ) : (
-              <Foil title={title} icon={art?.icon ? art : undefined} banner />
+              <Foil title={title} icon={art?.icon ? art : undefined} tint={tint} banner />
+            )}
+            {/* Keep the poster under the panorama until the second decode is ready. */}
+            {hero && !hero.icon && hero.src !== poster?.src && (
+              <img
+                key={version}
+                className="game-panorama"
+                alt=""
+                draggable={false}
+                decoding="async"
+                src={hero.src}
+                onLoad={(event) => {
+                  event.currentTarget.dataset.ready = ''
+                  if (!poster) tint(sampleCover(hero, event.currentTarget))
+                }}
+              />
             )}
           </span>
           <span className="game-identity">
@@ -272,7 +291,7 @@ export default function GameDetails({
                 aria-pressed={game.prefs.favorite}
                 onClick={() => edit(game, { mode: 'favorite', flag: !game.prefs.favorite })}
               >
-                <Star size={22} fill={game.prefs.favorite ? 'currentColor' : 'none'} />
+                <FavoriteStar size={22} active={game.prefs.favorite} enabled={enabled} />
               </motion.button>
             </span>
             <span className="game-meta">
@@ -291,10 +310,10 @@ export default function GameDetails({
         </>
       }
     >
-      <div className="game-actions">
+      <div className="game-actions" style={coverStyle}>
         <Button asChild>
-          <motion.button {...actionPress} onClick={start} disabled={launching}>
-            <Play fill="currentColor" />
+          <motion.button {...actionPress} onClick={start} disabled={launching} aria-busy={launching}>
+            {launching ? <LoaderCircle className="spin" /> : <Play fill="currentColor" />}
             启动游戏
           </motion.button>
         </Button>

@@ -52,7 +52,12 @@ pnpm.cmd build
 node tests/ui/highlights.mjs
 node tests/ui/highlights.mjs --small --large
 node tests/ui/highlights.mjs --reduce
+node tests/ui/shell-motion.mjs
 ```
+
+动效回归会在同一窗口连续切页，检查旧页面和菜单是否仍能响应键盘输入。还会在切换主题期间模拟中断和系统动效偏好变化，核对任务提示、焦点回到原处、关闭动效及不支持视图过渡时的表现。标题栏的进度提示应保留窗口拖动区域。
+
+在同一台电脑上运行 `node tests/ui/stress.mjs`，可用一万条模拟记录检查滚动、筛选、批量预演和页面切换。`.checks/reports/stress.json` 的 `navigation` 分别记录首次和再次访问 11 个页面的结果。`headingMs` 是发出快捷键后首次在动画帧中检测到目标标题的时间。它不包含等待所有后台数据的时间。`maxGapMs` 是切换后约 630 毫秒内相邻帧回调的最长间隔，受刷新率、显卡缓存和当时负载影响。
 
 ### 本地游戏库测试
 
@@ -64,9 +69,14 @@ node tests/ui/games.mjs --small --large --reduce
 node tests/ui/games.mjs --motion-off
 node tests/ui/game-art.mjs
 node tests/ui/game-art.mjs --small
+node tests/ui/game-motion.mjs
+node tests/ui/game-motion.mjs --reduce
+node tests/ui/game-motion.mjs --motion-off
 ```
 
 `--reduce` 模拟 Windows 减少动态效果，验证仅鼠标悬浮的游戏卡片保留倾斜、流光和回弹。`--motion-off` 在偏好设置里关闭界面动效，验证卡片保持静止。
+
+`game-motion.mjs` 在常规窗口中还会模拟 400 款游戏。测试跳转到最后一张卡片并来回切换键盘焦点，确认离屏卡片释放动效图层且没有一次读完整个游戏库的封面。
 
 封面测试覆盖本机图片优先级、小图标的实际像素上限、150% 缩放、详情页和图库设置。可用 `APPZERO_TEST_GAME_ICON` 指定多尺寸 ICO，用 `APPZERO_TEST_GAME_HERO` 指定横版 JPG。隔离驱动禁止真实联网。`public_artwork_sample` 是单独运行的 Rust 联网测试，只查询固定的 Steam 公开样例。`inspect_game_icon` 通过 `APPZERO_ICON_SAMPLE` 读取带有 256 像素图标的本地测试文件。
 

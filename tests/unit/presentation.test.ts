@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AppInfo, Item, Plan } from '@/lib/types'
+import { orderedApps, toggleOrder, type AppOrder } from '@/lib/libraryOrder'
 import {
   bytes,
   cleanText,
@@ -31,6 +32,38 @@ const app = {
 } as AppInfo
 const item = (id: string, path: string, registry = false) => ({ id, path, registry }) as Item
 
+describe('software list order', () => {
+  const rows = [
+    { ...app, id: 'a', name: '应用 10', bytes: 1, version: '1.10', installed: '' },
+    { ...app, id: 'b', name: '应用 2', bytes: 3, version: '1.2', installed: '2025-12-09' },
+    { ...app, id: 'c', name: '应用 2', bytes: 4, version: '1.0', installed: '2026-01-02' },
+  ]
+  const byName: AppOrder = [{ id: 'name', desc: false }]
+  const ids = (order: AppOrder) => orderedApps(rows, order).map((row) => row.id)
+  it('preserves input and tie order, reusing only the same inventory and sort', () => {
+    const sorted = orderedApps(rows, byName)
+    expect(ids(byName)).toEqual(['b', 'c', 'a'])
+    expect(orderedApps(rows, byName)).toBe(sorted)
+    expect(orderedApps([...rows], byName)).not.toBe(sorted)
+    expect(ids(toggleOrder(byName, 'name', false, false))).toEqual(['a', 'b', 'c'])
+    expect(rows.map((row) => row.id)).toEqual(['a', 'b', 'c'])
+  })
+  it('supports Shift, reverse order and replacement on another column', () => {
+    const bySize = toggleOrder(byName, 'bytes', true, false)
+    expect(ids(bySize)).toEqual(['c', 'b', 'a'])
+    const flip = toggleOrder(bySize, 'bytes', false, false)
+    expect(flip).toHaveLength(2)
+    expect(ids(flip)).toEqual(['b', 'c', 'a'])
+    expect(toggleOrder(flip, 'name', false, false)).toEqual([{ id: 'name', desc: true }])
+    expect(toggleOrder(bySize, 'name', true, false)).toHaveLength(2)
+  })
+  it('compares numeric versions and keeps blank dates last for newest first', () => {
+    expect(ids(toggleOrder(byName, 'version', false, false))).toEqual(['c', 'b', 'a'])
+    expect(ids(toggleOrder(byName, 'installed', false, false))).toEqual(['c', 'b', 'a'])
+    expect(toggleOrder(byName, 'version', false, true)).toEqual([{ id: 'version', desc: true }])
+  })
+})
+
 describe('catalogue filtering', () => {
   it('requires all search terms and supports Chinese, versions and directories', () => {
     expect(visible(app, 'desktop', '4.1 画室 north')).toBe(true)
@@ -38,6 +71,14 @@ describe('catalogue filtering', () => {
     expect(visible(app, 'all', 'f:\\apps 4.1')).toBe(true)
     expect(visible(app, 'all', '工具 4.1')).toBe(false)
     expect(matches('  ', '')).toBe(true)
+  })
+  it('searches the new inventory when a row is replaced with the same ID', () => {
+    const first = { ...app, id: 'same', version: '7.2', family: 'Tests.Editor', package: 'Suite.Pro' }
+    const updated = { ...first, version: '8.0', family: 'Tests.Web', package: 'Suite.Home' }
+    expect(visible(first, 'desktop', ['7.2', 'tests.editor', 'suite.pro'])).toBe(true)
+    expect(visible(updated, 'desktop', '7.2 Tests.Editor')).toBe(false)
+    expect(visible(updated, 'desktop', '8.0 tests.web SUITE.HOME')).toBe(true)
+    expect(visible(first, 'desktop', '8.0')).toBe(false)
   })
   it('keeps hidden registrations and system entries in their dedicated list', () => {
     for (const x of [{ hidden: true }, { system: true }]) {

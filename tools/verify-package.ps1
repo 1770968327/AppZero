@@ -63,6 +63,10 @@ try {
         $demo=@('AppZero-迁移演练.azpack','AppZero-重装核对表.html','AppZero-迁移与换盘.md','先读我.txt')
         $source=@('AppZero/docs/AppZero-重装核对表.html','AppZero/tests/windows/window-portable.ps1','AppZero/src/pages/Transfer.tsx','AppZero/src-tauri/src/transfer/format.rs','AppZero/src-tauri/tracer/Cargo.toml',
             'AppZero/src-tauri/tracer/src/main.rs','AppZero/src-tauri/examples/portable_sample.rs','AppZero/src-tauri/Cargo.lock',
+            'AppZero/src/components/Activity.tsx','AppZero/src/interaction.css','AppZero/src/lib/appearance.ts',
+            'AppZero/src/lib/media.ts','AppZero/src/lib/mirrorTheme.ts','AppZero/src/lib/mirrorTheme.css','AppZero/tests/ui/shell-motion.mjs',
+            'AppZero/src/lib/deferredView.tsx','AppZero/src/lib/libraryOrder.ts','AppZero/tests/ui/game-motion.mjs',
+            'AppZero/src/assets/card-facets.svg','AppZero/src/assets/dots.svg',
             'AppZero/installer/index.html','AppZero/installer/main.tsx','AppZero/installer/Artwork.tsx','AppZero/installer/vite.config.ts',
             'AppZero/src-tauri/installer/Cargo.toml','AppZero/src-tauri/installer/src/main.rs','AppZero/src-tauri/installer/src/msi.rs','AppZero/src-tauri/installer/build.rs',
             'AppZero/src-tauri/installer/tauri.conf.json','AppZero/src-tauri/installer/capabilities/setup.json','AppZero/tools/installer/new-msi.ps1',

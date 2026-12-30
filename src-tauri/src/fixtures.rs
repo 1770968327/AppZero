@@ -312,10 +312,13 @@ mod tests {
         let mut apps = desktop(&f.sys)?;
         db.sync("desktop", &mut apps)?;
         assert_eq!(apps[0].changed, "新增");
+        assert!(!apps[0].traced);
         let link = crate::platform::digest(apps[0].stable());
         db.save("traced", &link, &"test-journal")?;
         f.reg(&path)?.set_value("DisplayVersion", &"2.0")?;
-        db.sync("desktop", &mut desktop(&f.sys)?)?;
+        let mut updated = desktop(&f.sys)?;
+        db.sync("desktop", &mut updated)?;
+        assert!(updated[0].traced);
         registry::remove(&f.sys, &path, &registry::snapshot(&f.sys, &path)?)?;
         db.sync("desktop", &mut desktop(&f.sys)?)?;
         assert_eq!(db.all::<App>("missing", 10)?.len(), 1);

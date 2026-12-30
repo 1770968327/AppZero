@@ -1,13 +1,17 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
+import { useReducedMotion } from '../src/lib/media'
 import mark from '../src/assets/appzero.svg'
 
-type Props = { phase: 'options' | 'working' | 'done'; removing: boolean }
+type Props = { phase: 'options' | 'working' | 'done'; removing: boolean; progress: number }
 
-export function Artwork({ phase, removing }: Props) {
+const orbit = 'M22 195 C39 267 312 145 300 91'
+const settle = { type: 'spring', damping: 19, stiffness: 204, mass: 0.85 } as const
+
+export function Artwork({ phase, removing, progress }: Props) {
   const reduced = useReducedMotion()
   const settled = phase === 'done'
   const active = phase === 'working'
-  const float = settled ? 8 : active ? 15 : 0
+  const elevation = settled ? 3 : active ? 12 : -2
   return (
     <svg viewBox="0 0 324 315" className="illustration" aria-hidden="true">
       <defs>
@@ -45,6 +49,13 @@ export function Artwork({ phase, removing }: Props) {
           <stop stopColor="white" stopOpacity=".82" />
           <stop offset=".94" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
+        <linearGradient id="comet" gradientUnits="userSpaceOnUse" x1="22" y1="195" x2="300" y2="91">
+          <stop stopColor="#25c8ed" />
+          <stop offset=".27" stopColor="#459aff" />
+          <stop offset=".55" stopColor="#786eff" />
+          <stop offset=".8" stopColor="#47afff" />
+          <stop offset="1" stopColor="#40e2ed" />
+        </linearGradient>
         <radialGradient id="pool">
           <stop stopColor="#4562ff" stopOpacity=".58" />
           <stop offset=".6" stopColor="#6175ff" stopOpacity=".28" />
@@ -70,11 +81,11 @@ export function Artwork({ phase, removing }: Props) {
           strokeDasharray="3 6"
           opacity=".54"
         />
-        <path d="M42 148V182M53 111V169M276 83V163M286 143V174" strokeDasharray="2 5" opacity=".5" />
+        <path d="M300 91 C288 41 3 118 22 195" stroke="url(#comet)" opacity=".5" />
       </g>
       <use href="#base" fill="url(#slab)" stroke="#6b76f8" strokeWidth=".7" />
       <use href="#plate" fill="url(#glass)" stroke="url(#rim)" strokeWidth="2" />
-      <g transform="translate(0,-10)">
+      <motion.g initial={reduced ? false : { y: -3 }} animate={{ y: active ? -7 : -16 }} transition={settle}>
         <use href="#base" fill="url(#rim)" opacity=".86" stroke="white" />
         <use href="#plate" fill="url(#glass)" stroke="white" strokeWidth="1.6" />
         <use
@@ -83,80 +94,85 @@ export function Artwork({ phase, removing }: Props) {
           transform="translate(20.25 25.125) scale(.875)"
           opacity=".9"
         />
-      </g>
-      <path fill="url(#light)" d="M78 191V67H246V191L162 232Z" />
+      </motion.g>
+      <path fill="url(#light)" d="M78 183V67H246V183L162 224Z" />
       <motion.ellipse
         cx="161"
-        cy="196"
+        cy="191"
         rx="56"
         ry="13"
         fill="#576be5"
         filter="url(#blur)"
-        animate={{ opacity: settled ? 0.55 : 0.32, scaleX: settled ? 1 : 0.85 }}
+        animate={{ opacity: active ? 0.5 : 0.34, scaleX: active ? 1 : 0.85 }}
+        transition={reduced ? { duration: 0 } : settle}
       />
       <motion.g
-        initial={reduced ? false : { opacity: 0, y: -12 }}
-        animate={{ opacity: 1, y: float }}
-        transition={{ type: 'spring', damping: 19, stiffness: 140 }}
+        initial={reduced ? false : { opacity: 0.45, y: -22, rotate: -15 }}
+        animate={{ opacity: 1, y: elevation, rotate: active ? -3 : -10 }}
+        transition={settle}
+        style={{ transformOrigin: '161px 119px' }}
       >
-        <motion.g
-          animate={reduced || settled ? { y: 0 } : { y: [0, -6, 0] }}
-          transition={{ duration: active ? 1.7 : 4.2, repeat: settled ? 0 : Infinity, ease: 'easeInOut' }}
-        >
-          <g transform="translate(161 119) rotate(-10) skewX(-3) translate(-161 -119)">
-            <rect
-              x="95"
-              y="53"
-              width="139"
-              height="139"
-              rx="36"
-              fill="#4d64ec"
-              opacity=".21"
-              filter="url(#blur)"
-            />
-            <rect x="96" y="51" width="139" height="139" rx="35" fill="url(#side)" stroke="#e0f4ff" />
-            <rect
-              x="88"
-              y="45"
-              width="139"
-              height="139"
-              rx="35"
-              fill="url(#tileTop)"
-              stroke="#fff"
-              strokeWidth="2.5"
-            />
-            <rect
-              x="92"
-              y="49"
-              width="131"
-              height="131"
-              rx="32"
-              fill="none"
-              stroke="white"
-              strokeOpacity=".52"
-            />
-            <image href={mark} x="112" y="70" width="93" height="93" />
-          </g>
-        </motion.g>
+        <g transform="translate(161 119) skewX(-3) translate(-161 -119)">
+          <rect
+            x="95"
+            y="53"
+            width="139"
+            height="139"
+            rx="36"
+            fill="#4d64ec"
+            opacity=".21"
+            filter="url(#blur)"
+          />
+          <rect x="96" y="51" width="139" height="139" rx="35" fill="url(#side)" stroke="#e0f4ff" />
+          <rect
+            x="88"
+            y="45"
+            width="139"
+            height="139"
+            rx="35"
+            fill="url(#tileTop)"
+            stroke="#fff"
+            strokeWidth="2.5"
+          />
+          <rect
+            x="92"
+            y="49"
+            width="131"
+            height="131"
+            rx="32"
+            fill="none"
+            stroke="white"
+            strokeOpacity=".52"
+          />
+          <image href={mark} x="112" y="70" width="93" height="93" />
+        </g>
       </motion.g>
+      <g fill="none" strokeLinecap="round">
+        <path d={orbit} stroke="url(#comet)" opacity=".33" strokeWidth="1.5" />
+        <motion.path
+          d={orbit}
+          stroke="url(#comet)"
+          strokeWidth="2.5"
+          opacity={active ? 1 : 0.52}
+          initial={reduced ? false : { pathLength: 0 }}
+          animate={{ pathLength: active ? progress : settled ? 1 : 0.16 }}
+          transition={{ duration: reduced ? 0 : 0.3, ease: 'easeOut' }}
+        />
+      </g>
       <g>
         {[
           [50, 72, 1, '#6a73ff'],
           [261, 52, 1.3, '#31c7ee'],
-          [275, 122, 0.7, '#9482ff'],
-          [65, 156, 0.6, '#2dd0e6'],
+          [274, 134, 0.7, '#9482ff'],
+          [55, 156, 0.6, '#2dd0e6'],
           [244, 253, 0.55, '#8c83ff'],
         ].map(([x, y, scale, color], i) => (
           <g key={i} transform={'translate(' + x + ' ' + y + ') scale(' + scale + ')'}>
-            <motion.use
+            <use
               href="#star"
+              className="spark"
               fill={String(color)}
-              animate={
-                !reduced && !settled
-                  ? { opacity: [0.55, 1, 0.55], scale: [0.83, 1.07, 0.83] }
-                  : { opacity: 1, scale: 1 }
-              }
-              transition={{ duration: 2.6, delay: i * 0.43, repeat: Infinity }}
+              style={{ animationDelay: i * 65 + 'ms' }}
             />
           </g>
         ))}
@@ -164,33 +180,19 @@ export function Artwork({ phase, removing }: Props) {
         <circle cx="287" cy="190" r="3" fill="#8387ff" />
         <circle cx="43" cy="203" r="2.5" fill="#56bfed" />
       </g>
-      {settled && (
-        <motion.g
-          initial={reduced ? false : { scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ type: 'spring', damping: 14, delay: 0.06 }}
-          style={{ transformOrigin: '216px 175px' }}
-        >
-          <circle
-            cx="216"
-            cy="175"
-            r="23"
-            stroke="white"
-            strokeWidth="4"
-            fill={removing ? '#615beb' : '#12af88'}
-          />
-          <motion.path
-            d="M205 175l7 7 15-16"
-            stroke="white"
-            fill="none"
-            strokeWidth="4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            initial={{ pathLength: reduced ? 1 : 0 }}
-            animate={{ pathLength: 1 }}
-            transition={{ duration: 0.28, delay: 0.25 }}
-          />
-        </motion.g>
+      {settled && !removing && !reduced && (
+        <g transform="translate(162 125)">
+          {Array.from({ length: 14 }, (_, i) => (
+            <g key={i} transform={'rotate(' + i * (360 / 14) + ')'}>
+              <circle
+                className="mote"
+                r={i % 2 ? 2.4 : 3}
+                fill={['#39dce6', '#7f77ff', '#3b95ff'][i % 3]}
+                style={{ animationDelay: (i % 3) * 46 + 'ms' }}
+              />
+            </g>
+          ))}
+        </g>
       )}
     </svg>
   )

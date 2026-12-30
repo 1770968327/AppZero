@@ -53,6 +53,8 @@ try {
         if ($LASTEXITCODE) {throw 'Local cover resolution workflow failed'}
         node tests/ui/highlights.mjs
         if ($LASTEXITCODE) {throw 'Unexpected scrolling during selection changes'}
+        node tests/ui/shell-motion.mjs
+        if ($LASTEXITCODE) {throw 'Desktop motion preferences, interaction or transition cleanup failed'}
         node tests/ui/release-notes.mjs
         if ($LASTEXITCODE) {throw 'Release history and unread state failed'}
         node tests/migration/migrate-sample.mjs
@@ -94,6 +96,14 @@ try {
             if ($LASTEXITCODE) {throw 'Video library compact layout failed'}
             node tests/ui/games.mjs --small --large --reduce
             if ($LASTEXITCODE) {throw 'Compact local game library failed'}
+            node tests/ui/game-frame.mjs --small
+            if ($LASTEXITCODE) {throw 'Cover tone or frame settings failed'}
+            node tests/ui/game-motion.mjs
+            if ($LASTEXITCODE) {throw 'Game card motion, keyboard or long collection failed'}
+            node tests/ui/game-motion.mjs --reduce
+            if ($LASTEXITCODE) {throw 'Game card interactions with Windows reduced motion failed'}
+            node tests/ui/game-motion.mjs --motion-off
+            if ($LASTEXITCODE) {throw 'Game card motion opt-out failed'}
             node tests/ui/highlights.mjs --small --large
             if ($LASTEXITCODE) {throw 'Unexpected scrolling at minimum window size'}
             node tests/ui/release-notes.mjs --small --large --reduce

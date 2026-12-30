@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { motion } from 'motion/react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import {
   Network,
   ArrowRight,
@@ -27,10 +27,11 @@ import {
 } from '@/lib/evidence'
 import { bytes, leaf } from '@/lib/utils'
 import { run } from '@/lib/state'
-import { Button, Modal, Tabs, Note, Pill, Empty, IconButton, Input } from './common'
+import { useMotionEnabled } from '@/lib/appearance'
+import { Button, Modal, Tabs, Note, Pill, Empty, IconButton, SearchField, easing } from './common'
 import './connections.css'
 
-export function ProofLines({ links }: { links: ReferenceLink[] }) {
+function ProofLines({ links }: { links: ReferenceLink[] }) {
   const [limit, more] = useState(10)
   return (
     <div className="proof-list">
@@ -61,6 +62,7 @@ export function GraphLaunch({ id }: { id: string }) {
     <>
       <button
         className="action-link"
+        aria-haspopup="dialog"
         onClick={async () => {
           const v = await run<Plan>('核对资源与其他使用者', { op: 'plan', ids: [id], mode: 'analyse' })
           if (v) show(v)
@@ -70,25 +72,30 @@ export function GraphLaunch({ id }: { id: string }) {
         软件关联图谱
         <ChevronRight />
       </button>
-      {data && <Connections data={data} close={() => show(undefined)} />}
+      <AnimatePresence>{data && <Connections data={data} close={() => show(undefined)} />}</AnimatePresence>
     </>
   )
 }
 function Inspector({ row }: { row: Branch }) {
+  const animate = useMotionEnabled()
   return (
     <motion.div
       className="ev-detail"
       key={row.key}
-      initial={{ opacity: 0, y: 4 }}
+      role="region"
+      aria-label="关联依据"
+      tabIndex={0}
+      initial={animate ? { opacity: 0.5, y: 4 } : false}
       animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: animate ? 0.15 : 0, ease: easing }}
     >
       <div className="row gap-2 flex-wrap">
         <Pill tone="brand">{row.type}</Pill>
         <strong className="break">{row.name}</strong>
         {row.size > 0 && <span className="muted">{bytes(row.size)}</span>}
       </div>
-      <p className="break data-type">{row.path}</p>
-      <p className="break">{row.reason}</p>
+      {row.path && <p className="break data-type">{row.path}</p>}
+      {row.reason && <p className="break">{row.reason}</p>}
       {row.guard && (
         <div className="row gap-2 warn-text text-xs mt-2">
           <ShieldCheck size={15} className="shrink-0" />
@@ -111,11 +118,14 @@ function Diagram({
   select: (x: string) => void
 }) {
   const arr = groups
+  const animate = useMotionEnabled()
   return (
     <div className="ev-tree">
       <div className="ev-hub">
         <Network size={23} />
-        <strong className="break">{hub}</strong>
+        <strong className="break" title={hub}>
+          {hub}
+        </strong>
         <small>按关系展开</small>
       </div>
       <div className="ev-wires" aria-hidden="true">
@@ -128,17 +138,18 @@ function Diagram({
               stroke={current === name ? 'var(--brand)' : 'var(--strong-line)'}
               strokeWidth={current === name ? 2.5 : 1.35}
               vectorEffect="non-scaling-stroke"
-              initial={{ pathLength: 0 }}
+              initial={animate ? { pathLength: 0 } : false}
               animate={{ pathLength: 1 }}
-              transition={{ duration: 0.32, delay: n * 0.035 }}
+              transition={animate ? { duration: 0.29, delay: n * 0.025, ease: easing } : { duration: 0 }}
             />
           ))}
         </svg>
       </div>
-      <div className="ev-twigs">
+      <div className="ev-twigs" role="group" aria-label="按关系筛选">
         {arr.map(([name, rs]) => (
           <button
             key={name}
+            title={current === name ? '再次选择以查看全部类型' : name}
             aria-pressed={current === name}
             onClick={() => select(current === name ? '' : name)}
           >
@@ -191,18 +202,18 @@ function Impact({
           </div>
         </>
       )}
-      <div className="ev-metrics" aria-live="polite">
+      <div className="ev-metrics num" aria-live="polite">
         <span>
-          <b>{ids.size}</b> 款待比较
+          <b>{ids.size} 款</b>参与比较
         </span>
         <span>
-          <b>{affected.length}</b> 处关联
+          <b>{affected.length} 处</b>相关引用
         </span>
         <span>
-          <b>{selected.filter((r) => r.guard).length}</b> 项保护
+          <b>{selected.filter((r) => r.guard).length} 项</b>受保护
         </span>
         <span>
-          <b>{bytes(selected.filter((r) => !r.guard && !r.links.length).reduce((t, r) => t + r.size, 0))}</b>{' '}
+          <b>{bytes(selected.filter((r) => !r.guard && !r.links.length).reduce((t, r) => t + r.size, 0))}</b>
           非共用候选
         </span>
       </div>
@@ -244,7 +255,7 @@ function Impact({
   )
 }
 
-export function Connections({
+function Connections({
   data,
   hit,
   close,
@@ -257,6 +268,18 @@ export function Connections({
 }) {
   const rows = useMemo(() => (data ? branches(data) : hit ? lookupRows(hit) : []), [data, hit])
   const [tab, change] = useState(impact ? '影响分析' : '关联图谱')
+  const bar = useRef<HTMLDivElement>(null)
+  const jump = useRef(false)
+  useLayoutEffect(() => {
+    const body = bar.current?.closest('.modal-body')
+    if (!body) return
+    body.scrollTop = 0
+    if (!jump.current) return
+    jump.current = false
+    const match = body.querySelector<HTMLButtonElement>('.ev-resources button[aria-pressed=true]')
+    match?.focus({ preventScroll: true })
+    match?.scrollIntoView({ block: 'nearest' })
+  }, [tab])
   const [simulated, simulate] = useState(() => new Set(data?.apps.map((a) => a.id)))
   const [guard, restrict] = useState('')
   const [stamp] = useState(() => data?.created || Date.now())
@@ -299,12 +322,21 @@ export function Connections({
     chunk = visible.slice(page * size, (page + 1) * size),
     active = chunk.find((r) => r.key === focus) || chunk[0]
   const show = (r: Branch) => {
+    jump.current = true
     change('关联列表')
     select('')
     search('')
     restrict('')
     flip(Math.max(0, Math.floor(rows.findIndex((b) => b.key === r.key) / size)))
     pick(r.key)
+  }
+  const clearFilters = () => {
+    select('')
+    restrict('')
+    search('')
+    pick('')
+    flip(0)
+    bar.current?.closest('.modal-body')?.querySelector<HTMLInputElement>('.searchbox input')?.focus()
   }
   const options: [string, string][] = [
     ['关联图谱', '关联图谱'],
@@ -320,7 +352,7 @@ export function Connections({
         </>
       }
       subtitle={
-        <span className="ellipsis block">
+        <span className="ellipsis block" title={hub}>
           {hub} · 已核对 {rows.length} 条记录
         </span>
       }
@@ -328,7 +360,7 @@ export function Connections({
       wide
       className="ev-modal"
     >
-      <div className="ev-bar">
+      <div className="ev-bar" ref={bar}>
         <Tabs mini value={tab} change={change} options={options} />
         <small className="muted row gap-1">
           <Clock3 size={13} />
@@ -341,9 +373,11 @@ export function Connections({
         </p>
       ))}
       {tab === '影响分析' && data ? (
-        <Impact data={data} rows={rows} open={show} ids={simulated} select={simulate} />
+        <div className="ev-impact">
+          <Impact data={data} rows={rows} open={show} ids={simulated} select={simulate} />
+        </div>
       ) : rows.length ? (
-        <div className={'ev-body ' + (tab === '关联列表' ? 'ev-list' : '')}>
+        <div key={tab} className={'ev-body ' + (tab === '关联列表' ? 'ev-list' : '')}>
           {tab === '关联图谱' && (
             <Diagram
               hub={hub}
@@ -357,7 +391,7 @@ export function Connections({
             />
           )}
           <section className="min-w-0">
-            <div className="row gap-2">
+            <div className="row gap-2 ev-query">
               <select
                 className="ev-select"
                 aria-label="按关系类型筛选"
@@ -374,14 +408,13 @@ export function Connections({
                   </option>
                 ))}
               </select>
-              <Input
+              <SearchField
                 value={query}
-                onChange={(e) => {
-                  search(e.target.value)
+                onChange={(value) => {
+                  search(value)
                   flip(0)
                 }}
                 placeholder="查路径、使用者或依据"
-                aria-label="查路径、使用者或依据"
               />
             </div>
             <div className="ev-filters">
@@ -398,6 +431,17 @@ export function Connections({
                   {g || '全部'}
                 </button>
               ))}
+              {tab === '关联图谱' && active && (
+                <button
+                  className="ev-inspect"
+                  onClick={() => {
+                    jump.current = true
+                    change('关联列表')
+                  }}
+                >
+                  查看依据 <ChevronRight size={13} />
+                </button>
+              )}
             </div>
             <div className="ev-resources">
               {chunk.map((r) => (
@@ -405,6 +449,18 @@ export function Connections({
                   aria-pressed={active?.key === r.key}
                   key={r.key}
                   onClick={() => pick(r.key)}
+                  onKeyDown={(event) => {
+                    if (event.altKey || event.ctrlKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
+                    event.preventDefault()
+                    const next =
+                      event.key === 'ArrowUp'
+                        ? event.currentTarget.previousElementSibling
+                        : event.currentTarget.nextElementSibling
+                    if (next instanceof HTMLButtonElement) {
+                      next.focus()
+                      next.click()
+                    }
+                  }}
                   title={r.path}
                 >
                   {r.guard ? (
@@ -418,7 +474,16 @@ export function Connections({
                   <small>{r.type}</small>
                 </button>
               ))}
-              {!visible.length && <p className="muted text-sm my-3">没有匹配的记录</p>}
+              {!visible.length && (
+                <div className="ev-none">
+                  <p className="muted text-sm" role="status">
+                    没有匹配的记录
+                  </p>
+                  <button className="inline-link" onClick={clearFilters}>
+                    清除筛选
+                  </button>
+                </div>
+              )}
             </div>
             {visible.length > size && (
               <div className="row gap-2 justify-end muted text-xs mt-1">
@@ -454,7 +519,7 @@ export function ImpactButton({ data }: { data: Plan }) {
   if (!['normal', 'analyse', 'force', 'remains', 'cache'].includes(data.mode)) return null
   return (
     <>
-      <button type="button" className="ev-preview" onClick={() => show(true)}>
+      <button type="button" className="ev-preview" aria-haspopup="dialog" onClick={() => show(true)}>
         <Network size={16} />
         <strong>卸载影响分析</strong>
         <span className="ellipsis grow">
@@ -469,7 +534,9 @@ export function ImpactButton({ data }: { data: Plan }) {
         </span>
         <ChevronRight size={15} />
       </button>
-      {open && <Connections data={data} close={() => show(false)} impact />}
+      <AnimatePresence>
+        {open && <Connections data={data} close={() => show(false)} impact />}
+      </AnimatePresence>
     </>
   )
 }
@@ -485,7 +552,7 @@ export function LookupProof({ hit }: { hit: Lookup }) {
       ))}
       {!!hit.links?.length && (
         <>
-          <button className="ev-preview" onClick={() => show(true)}>
+          <button className="ev-preview" aria-haspopup="dialog" onClick={() => show(true)}>
             <Network size={16} />
             文件关联图谱 · {hit.links.length} 条依据
             <ChevronRight size={15} />
@@ -493,7 +560,7 @@ export function LookupProof({ hit }: { hit: Lookup }) {
           <ProofLines links={hit.links.filter((l) => l.level !== 'candidate' || !l.app)} />
         </>
       )}
-      {open && <Connections hit={hit} close={() => show(false)} />}
+      <AnimatePresence>{open && <Connections hit={hit} close={() => show(false)} />}</AnimatePresence>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 
-export type Mode = 'install' | 'repair' | 'update' | 'newer'
+type Mode = 'install' | 'repair' | 'update' | 'newer'
 export type Action = 'install' | 'repair' | 'update' | 'remove'
 export interface Settings {
   version: string

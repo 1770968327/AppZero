@@ -53,6 +53,12 @@ try {
   }
   assert.deepEqual(external, [])
   assert.equal(await page.locator('script').count(), 0)
+  await page.emulateMedia({ media: 'screen', colorScheme: 'dark', reducedMotion: 'reduce' })
+  assert.equal(await page.locator('body').evaluate((el) => getComputedStyle(el).colorScheme), 'dark')
+  assert(await boxes.first().isChecked())
+  await boxes.nth(1).check()
+  assert.equal(await page.evaluate(() => document.getAnimations().length), 0)
+  await page.screenshot({ fullPage: true, path: resolve('.checks/screenshots', 'card-dark.png') })
   console.log('PASS offline checklist, keyboard, widths and A4 layout')
 } finally {
   await browser.close()

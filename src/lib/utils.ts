@@ -25,13 +25,17 @@ export const leaf = (p: string) =>
     .replace(/[\\/]+$/, '')
     .split(/[\\/]/)
     .pop() || p
-export function matches(q: string, ...fields: string[]) {
-  const hay = fields.join(' ').toLowerCase()
-  return q
-    .trim()
-    .toLowerCase()
-    .split(/\s+/)
-    .every((t) => hay.includes(t))
+export function searchTerms(query: string) {
+  const text = query.trim()
+  return text ? text.toLowerCase().split(/\s+/) : []
+}
+function containsTerms(q: string | string[], text: string) {
+  const terms = typeof q === 'string' ? searchTerms(q) : q
+  for (const term of terms) if (!text.includes(term)) return false
+  return true
+}
+export function matches(q: string | string[], ...fields: string[]) {
+  return !q.length || containsTerms(q, fields.join(' ').toLowerCase())
 }
 export const kindText = { desktop: '桌面程序', store: '商店应用', portable: '绿色软件', orphan: '孤立缓存' }
 export const grouped = (a: AppInfo) => a.system || a.hidden
@@ -43,11 +47,20 @@ export function recent(a: AppInfo, days = 7) {
     (a.dateSource !== 'registry' && !!a.installed && within(new Date(a.installed + 'T00:00:00').valueOf()))
   )
 }
-export function visible(a: AppInfo, tab: Tab, q: string, days = 7) {
-  if (!matches(q, a.name, a.publisher, a.version, a.location, a.family, a.package)) return false
-  if (tab === 'protected') return grouped(a)
-  if (grouped(a)) return false
-  return tab === 'recent' ? recent(a, days) : tab === 'all' || a.kind === tab
+// Inventory updates replace rows, including when a stable ID is reused.
+// Normalize searchable fields once per row, only when a search needs them.
+const searchText = new WeakMap<AppInfo, string>()
+export function visible(a: AppInfo, tab: Tab, q: string | string[], days = 7) {
+  if (!!grouped(a) !== (tab === 'protected')) return false
+  if (tab === 'recent' && !recent(a, days)) return false
+  if (tab !== 'all' && tab !== 'protected' && tab !== 'recent' && a.kind !== tab) return false
+  if (!q.length) return true
+  let text = searchText.get(a)
+  if (text === undefined) {
+    text = [a.name, a.publisher, a.version, a.location, a.family, a.package].join(' ').toLowerCase()
+    searchText.set(a, text)
+  }
+  return containsTerms(q, text)
 }
 export const itemLabels: Record<string, string> = {
   install: '安装目录',

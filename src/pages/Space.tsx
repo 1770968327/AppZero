@@ -1,6 +1,5 @@
 import { useState, useMemo, useEffect } from 'react'
-import { motion } from 'motion/react'
-import { Clapperboard, ChartPie, ChevronRight, HardDrive, RefreshCw, Trash2 } from 'lucide-react'
+import { Clapperboard, ChartPie, ChevronRight, CircleAlert, HardDrive, RefreshCw, Trash2 } from 'lucide-react'
 import {
   Button,
   Checkbox,
@@ -14,37 +13,41 @@ import {
   VirtualList,
 } from '@/components/common'
 import { go, plan, run, set, useAZ, safe, toast } from '@/lib/state'
-import { bytes, cn, grouped, matches, sum, kindText, dateTime, locked } from '@/lib/utils'
+import { bytes, cn, grouped, matches, searchTerms, sum, kindText, dateTime, locked } from '@/lib/utils'
 import type { Plan, SystemInfo, Disk, Item } from '@/lib/types'
+
+const names = new Intl.Collator('zh')
 
 function DiskCard({ disk: d, selected, tap }: { disk: Disk; selected: boolean; tap: () => void }) {
   const pc = d.total ? Math.max(0, Math.min(100, 100 - (100 * d.free) / d.total)) : 0
+  const free = d.total ? '可用 ' + bytes(d.free) + ' / ' + bytes(d.total) : '容量未知'
   return (
-    <button className={cn('disk-card', selected && 'selected')} aria-pressed={selected} onClick={tap}>
+    <button
+      className={cn('disk-card', selected && 'selected')}
+      aria-pressed={selected}
+      title={d.root + ' · ' + free + (selected ? ' · 点击取消筛选' : ' · 按安装位置筛选')}
+      onClick={tap}
+    >
       <div className="bar">
         <span className="row gap-2">
           <HardDrive size={17} />
           <b>{d.root.slice(0, 2)}</b>
           <small className="muted">{d.external ? '可移动' : '本地磁盘'}</small>
         </span>
-        <b className="num">{Math.round(pc)}%</b>
+        <b className={cn('num row gap-1', pc >= 90 && 'warn-text')}>
+          {pc >= 90 && <CircleAlert size={14} aria-label="空间不足" />}
+          {d.total ? Math.round(pc) + '%' : '—'}
+        </b>
       </div>
       <div className="disk-track">
-        <motion.div
-          initial={{ width: 0 }}
-          animate={{ width: pc + '%' }}
-          transition={{ duration: 0.52 }}
-          className={pc >= 90 ? 'low' : ''}
-        />
+        <div style={{ transform: `translateX(${pc - 100}%)` }} className={pc >= 90 ? 'low' : ''} />
       </div>
-      <span className="num muted text-xs">
-        可用 {bytes(d.free)} / {bytes(d.total)}
-      </span>
+      <span className="num muted text-xs">{free}</span>
     </button>
   )
 }
 
-export function breakdown(items: Item[]) {
+function breakdown(items: Item[]) {
   const roots = items.filter((i) => !i.registry && !i.nested)
   const total = sum(roots, (i) => i.accounted)
   const cache = sum(roots, (i) => i.accountedCache)
@@ -65,22 +68,22 @@ function Measurement({ data: p }: { data: Plan }) {
   )
   const parts = [
     ['程序文件', b.program, 'var(--action)'],
-    ['应用与用户数据', b.user, '#19b6b4'],
-    ['缓存与日志', b.cache, '#f8b650'],
+    ['应用与用户数据', b.user, 'var(--space-user)'],
+    ['缓存与日志', b.cache, 'var(--space-cache)'],
   ] as const
   return (
     <div className="measurement">
       <div className="bar">
         <div className="grow min-w-0">
           <div className="row gap-2">
-            <h3 className="ellipsis">
+            <h3 className="ellipsis" title={p.apps[0].name}>
               {p.apps[0].name}
               {p.apps.length > 1 ? ' 等 ' + p.apps.length + ' 款' : ''}
             </h3>
             <Pill tone={p.skipped ? 'warn' : 'good'}>{p.skipped ? '部分实测' : '实测'}</Pill>
           </div>
           <p className="muted text-xs mt-1">
-            {dateTime(p.created)} · 关联占用 {bytes(b.total)}
+            {dateTime(p.created)} · 关联占用 <b className="num">{bytes(b.total)}</b>
             {p.skipped ? ' · 有 ' + p.skipped + ' 处未能完整读取' : ''}
           </p>
         </div>
@@ -114,13 +117,10 @@ function Measurement({ data: p }: { data: Plan }) {
         {parts.map(
           ([s, value, col]) =>
             value > 0 && (
-              <motion.div
-                title={s + ' · ' + bytes(value)}
+              <div
+                title={s + ' · ' + bytes(value) + ' · ' + ((value / b.total) * 100).toFixed(1) + '%'}
                 key={s}
-                initial={{ width: 0 }}
-                animate={{ width: (100 * value) / Math.max(1, b.total) + '%' }}
-                transition={{ duration: 0.45 }}
-                style={{ background: col }}
+                style={{ background: col, flexGrow: value }}
               />
             ),
         )}
@@ -130,7 +130,7 @@ function Measurement({ data: p }: { data: Plan }) {
           <span className="row gap-1.5" key={s}>
             <i style={{ background: col }} />
             {s}
-            <b>{bytes(value)}</b>
+            <b className="num">{bytes(value)}</b>
           </span>
         ))}
       </div>
@@ -168,24 +168,28 @@ export default function Space() {
     return totals
   }, [data])
   const values = cache ? cached : used
-  const list = useMemo(
-    () =>
-      apps
-        .filter(
-          (a) =>
-            !grouped(a) &&
-            (!drive || a.location.toLowerCase().startsWith(drive.toLowerCase())) &&
-            matches(q, a.name, a.publisher, a.location),
-        )
-        .sort(
-          (a, b) =>
-            (values.get(b.id) ?? (cache ? -1 : b.bytes)) - (values.get(a.id) ?? (cache ? -1 : a.bytes)) ||
-            a.name.localeCompare(b.name, 'zh'),
-        ),
-    [apps, q, drive, values, cache],
+  const ordered = useMemo(() => {
+    const prefix = drive.toLowerCase()
+    return apps
+      .filter((a) => !grouped(a) && (!prefix || a.location.toLowerCase().startsWith(prefix)))
+      .sort(
+        (a, b) =>
+          (values.get(b.id) ?? (cache ? -1 : b.bytes)) - (values.get(a.id) ?? (cache ? -1 : a.bytes)) ||
+          names.compare(a.name, b.name),
+      )
+  }, [apps, drive, values, cache])
+  const list = useMemo(() => {
+    const terms = searchTerms(q)
+    return terms.length ? ordered.filter((a) => matches(terms, a.name, a.publisher, a.location)) : ordered
+  }, [ordered, q])
+  const selectedIds = useMemo(() => new Set(ids), [ids])
+  const selected = useMemo(
+    () => (selectedIds.size ? list.filter((a) => selectedIds.has(a.id)) : []),
+    [list, selectedIds],
   )
-  const selected = list.filter((a) => ids.includes(a.id))
-  const max = Math.max(1, ...list.map((a) => values.get(a.id) ?? (cache ? 0 : a.bytes)))
+  // The size ranking is descending, even when filtering by name.
+  const top = list[0]
+  const max = top ? Math.max(1, values.get(top.id) ?? (cache ? 0 : top.bytes)) : 1
   const rankCache = async () => {
     if (cache) {
       rank(undefined)
@@ -282,12 +286,14 @@ export default function Space() {
           ))}
         </div>
       )}
-      {data && !cache && <Measurement data={data} />}
+      {data && !cache && <Measurement key={data.id} data={data} />}
       {cache && (
         <div className="cache-inventory row gap-3">
           <Trash2 size={19} />
           <div className="grow min-w-0">
-            <strong>可隔离缓存 {bytes(sum(list, (a) => cached.get(a.id) || 0))}</strong>
+            <strong>
+              可隔离缓存 <b className="num">{bytes(sum(list, (a) => cached.get(a.id) || 0))}</b>
+            </strong>
             <p className="muted">
               同盘隔离不释放空间。
               {cache.skipped ? cache.skipped + ' 处读取不完整，已排除。' : '永久清除前支持还原。'}
@@ -338,14 +344,18 @@ export default function Space() {
           itemKey={(a) => a.id}
           reset={q + drive + cache?.id + data?.id}
           render={(a) => (
-            <div className={cn('tool-row', ids.includes(a.id) && 'is-picked')}>
+            <div className={cn('tool-row', selectedIds.has(a.id) && 'is-picked')}>
               <Checkbox
                 aria-label={'选择 ' + a.name}
-                checked={ids.includes(a.id)}
+                checked={selectedIds.has(a.id)}
                 onCheckedChange={() => toggle(a.id)}
               />
               <Glyph app={a} size={32} />
-              <button className="text-left min-w-0 grow" onClick={() => toggle(a.id)}>
+              <button
+                className="text-left min-w-0 grow"
+                aria-pressed={selectedIds.has(a.id)}
+                onClick={() => toggle(a.id)}
+              >
                 <strong className="ellipsis block">{a.name}</strong>
                 <p title={a.location} className="ellipsis">
                   {a.location || kindText[a.kind]}
@@ -353,10 +363,9 @@ export default function Space() {
               </button>
               <div className="space-scale">
                 <div>
-                  <motion.i
-                    initial={false}
-                    animate={{
-                      width: Math.min(100, ((values.get(a.id) ?? (cache ? 0 : a.bytes)) / max) * 100) + '%',
+                  <i
+                    style={{
+                      transform: `translate3d(${((values.get(a.id) ?? (cache ? 0 : a.bytes)) / max) * 100 - 100}%,0,0)`,
                     }}
                     className={values.has(a.id) ? 'measured' : ''}
                   />

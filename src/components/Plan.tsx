@@ -1,6 +1,7 @@
-import { useState, useRef, useMemo } from 'react'
+import { useState, useRef, useMemo, useLayoutEffect, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
+  Activity,
   CornerLeftUp,
   FolderTree,
   AlertCircle,
@@ -27,11 +28,10 @@ import {
   Square,
 } from 'lucide-react'
 import { call, cancel, jobId } from '@/lib/api'
+import { useMotionEnabled } from '@/lib/appearance'
 import { ImpactButton } from './Connections'
 import { impacts } from '@/lib/evidence'
-import { Activity } from 'lucide-react'
 import { useProcesses, ProcessDialog, Evidence } from './Review'
-import { restorePoint } from '@/pages/Vault'
 import {
   bytes,
   cleanText,
@@ -53,6 +53,7 @@ import {
   go,
   plan,
   refresh,
+  restorePoint,
   run,
   safe,
   set,
@@ -63,6 +64,7 @@ import {
 import {
   Button,
   Checkbox,
+  easing,
   Empty,
   Export,
   Glyph,
@@ -75,6 +77,7 @@ import {
   VirtualList,
 } from './common'
 import type { Item, Outcome, Plan, ResultSet } from '@/lib/types'
+import './inspection.css'
 
 const modes = {
   orphan: '孤立缓存预演',
@@ -86,8 +89,64 @@ const modes = {
   cache: '缓存清理预演',
   remains: '卸载后残留',
 }
+const reviewPageSize = 100
+// Render only a page of the review copy. The confirmed operation always uses the full selection.
+function ReviewList<T extends { id: string }>({
+  items,
+  label,
+  render,
+}: {
+  items: T[]
+  label: string
+  render: (item: T, index: number) => ReactNode
+}) {
+  const [page, turn] = useState(0)
+  const limit = reviewPageSize
+  const start = page * limit
+  const pages = Math.ceil(items.length / limit)
+  return (
+    <div className="plan-review-list">
+      {pages > 1 && (
+        <div className="bar num">
+          <span className="sr-only" role="status">
+            第 {page + 1} 页，共 {pages} 页。此处仅分页显示，操作范围包括全部页面。
+          </span>
+          <button type="button" className="inline-link" disabled={!page} onClick={() => turn(page - 1)}>
+            上一页
+          </button>
+          <select
+            aria-label="选择核对范围"
+            value={page}
+            onChange={(event) => turn(Number(event.target.value))}
+          >
+            {Array.from({ length: pages }, (_, n) => (
+              <option value={n} key={n}>
+                {n * limit + 1}–{Math.min((n + 1) * limit, items.length)} / {items.length} 项
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="inline-link"
+            disabled={page >= pages - 1}
+            onClick={() => turn(page + 1)}
+          >
+            下一页
+          </button>
+        </div>
+      )}
+      <div className="confirm-list break" key={page} role="region" aria-label={label} tabIndex={0}>
+        {items.slice(start, start + limit).map((item, index) => (
+          <div key={item.id}>{render(item, start + index)}</div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function PlanRow({
   item: i,
+  index,
   copy,
   chosen,
   select,
@@ -96,6 +155,7 @@ function PlanRow({
 }: {
   open: () => void
   item: Item
+  index: number
   copy: boolean
   chosen: boolean
   select: () => void
@@ -105,7 +165,7 @@ function PlanRow({
   const title = i.kind === 'entry' ? i.appName : leaf(i.path)
   const Icon = i.registry ? Database : i.directory ? Folder : File
   return (
-    <div className={cn('plan-item', chosen && 'checked', !pickable && 'restricted')}>
+    <div data-plan-index={index} className={cn('plan-item', chosen && 'checked', !pickable && 'restricted')}>
       <Checkbox
         checked={chosen}
         disabled={!pickable}
@@ -115,7 +175,11 @@ function PlanRow({
       <button
         className="text-left grow min-w-0"
         onClick={pickable ? select : () => copyText(i.path)}
-        title={i.path + '\n' + i.reason + (i.blocked ? '\n' + i.blocked : '')}
+        aria-pressed={pickable ? chosen : undefined}
+        aria-label={pickable ? undefined : '复制路径 ' + i.path}
+        title={
+          i.path + '\n' + i.reason + (i.blocked ? '\n' + i.blocked : '') + (!pickable ? '\n单击复制路径' : '')
+        }
       >
         <div className="row gap-2">
           <Icon size={15} />
@@ -140,7 +204,7 @@ function PlanRow({
           <FolderTree size={16} />
         </IconButton>
       )}
-      <IconButton label={'查看关联依据 ' + title} onClick={details}>
+      <IconButton label={'查看关联依据 ' + title} aria-haspopup="dialog" onClick={details}>
         <Info size={16} />
       </IconButton>
     </div>
@@ -169,6 +233,7 @@ function Queue({
   stopping: boolean
 }) {
   const n = data.apps.length
+  const animate = useMotionEnabled()
   return (
     <Modal
       title={n === 1 ? '正在卸载' : '卸载队列'}
@@ -197,8 +262,8 @@ function Queue({
         </>
       }
     >
-      <div className="bar">
-        <span>
+      <div className="bar" role="status">
+        <span className="break">
           {paused
             ? '队列已暂停'
             : stopping
@@ -207,12 +272,24 @@ function Queue({
                 ? progress || '等待原厂卸载程序完成'
                 : '核对卸载结果'}
         </span>
-        <b className="num">
+        <b className="num shrink-0">
           {done.length} / {n}
         </b>
       </div>
-      <div className="progress-rail">
-        <motion.div animate={{ width: (100 * done.length) / n + '%' }} />
+      <div
+        className="progress-rail"
+        role="progressbar"
+        aria-label="已核对软件"
+        aria-valuenow={done.length}
+        aria-valuemin={0}
+        aria-valuemax={n}
+      >
+        <motion.div
+          initial={false}
+          style={{ width: '100%', originX: 0 }}
+          animate={{ scaleX: done.length / n }}
+          transition={{ duration: animate ? 0.2 : 0, ease: easing }}
+        />
       </div>
       <div className="bar mt-3 mb-3">
         <p className="text-xs muted">如需取消卸载，请在原厂卸载窗口中操作。</p>
@@ -223,11 +300,15 @@ function Queue({
         )}
       </div>
       {data.apps.map((a, i) => (
-        <div key={a.id} className="queue-item">
+        <div
+          key={a.id}
+          className="queue-item"
+          aria-current={i === done.length && !paused ? 'step' : undefined}
+        >
           <Glyph app={a} size={28} />
           <div className="min-w-0 grow">
             <strong className="ellipsis">{a.name}</strong>
-            <p className="muted">
+            <p className="muted break">
               {done[i]?.message || (i === done.length && !paused ? '正在处理' : '等待中')}
             </p>
           </div>
@@ -249,14 +330,25 @@ function Queue({
 }
 
 function Preview({ data: p }: { data: Plan }) {
+  const animate = useMotionEnabled()
   const normal = p.mode === 'normal',
     analyse = p.mode === 'analyse',
     copy = normal || analyse
   const [selected, choose] = useState<string[]>([]),
-    [view, change] = useState<'all' | 'ready' | 'protected'>('all'),
+    [view, change] = useState<'all' | 'ready' | 'protected' | 'selected'>('all'),
     [query, setQuery] = useState('')
   const [trail, walk] = useState<string[]>([])
   const at = trail[trail.length - 1]
+  const tabs = useRef<HTMLDivElement>(null)
+  const lastFolder = useRef(at)
+  useLayoutEffect(() => {
+    if (lastFolder.current === at) return
+    lastFolder.current = at
+    const back = tabs.current?.closest('.modal-body')?.querySelector<HTMLButtonElement>('.folder-bar button')
+    const target = back || tabs.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'nearest' })
+  }, [at])
   const byId = useMemo(() => new Map(p.items.map((i) => [i.id, i])), [p.items])
   const currentFolder = byId.get(at)
   const currentItems = at
@@ -314,17 +406,45 @@ function Preview({ data: p }: { data: Plan }) {
   const n = p.apps.length,
     a = p.apps[0]
   const filter = (i: Item) => (copy ? i.canCopy : !i.blocked)
-  const filtered = currentItems.filter(
-    (i) =>
-      (view === 'all' || (view === 'ready' ? filter(i) : !!i.blocked)) &&
-      (!query ||
-        [i.path, i.appName, i.reason, itemLabels[i.kind]]
-          .join(' ')
-          .toLowerCase()
-          .includes(query.toLowerCase())),
-  )
   const selectedSet = useMemo(() => new Set(selected), [selected])
   const selectedItems = useMemo(() => p.items.filter((i) => selectedSet.has(i.id)), [p.items, selectedSet])
+  const term = query.trim().toLowerCase()
+  const filtered = currentItems.filter(
+    (i) =>
+      (view === 'all' ||
+        (view === 'ready' ? filter(i) : view === 'selected' ? selectedSet.has(i.id) : !!i.blocked)) &&
+      (!term ||
+        [i.path, i.appName, i.reason, i.blocked, itemLabels[i.kind]].join(' ').toLowerCase().includes(term)),
+  )
+  const hiddenCount =
+    selected.length && (at || term || view !== 'all')
+      ? selected.length - filtered.filter((i) => selectedSet.has(i.id)).length
+      : 0
+  const nextFocus = useRef<{ index: number; checkbox: boolean } | null>(null)
+  useLayoutEffect(() => {
+    const target = nextFocus.current
+    if (!target) return
+    nextFocus.current = null
+    const index = Math.min(target.index, filtered.length - 1)
+    const row = tabs.current?.closest('.modal-body')?.querySelector(`[data-plan-index="${index}"]`)
+    const control =
+      row?.querySelector<HTMLButtonElement>(target.checkbox ? '[role=checkbox]' : 'button.grow') ??
+      tabs.current?.querySelector<HTMLButtonElement>('button[aria-pressed=true]')
+    control?.focus({ preventScroll: true })
+    control?.scrollIntoView({ block: 'nearest' })
+  }, [selected, filtered.length, view, term])
+  const toggle = (i: Item, index: number) => {
+    if (view === 'selected') {
+      nextFocus.current = { index, checkbox: !!document.activeElement?.matches('[role=checkbox]') }
+    }
+    choose((s) => toggleItem(s, i, p))
+  }
+  const revealSelected = () => {
+    nextFocus.current = { index: 0, checkbox: true }
+    if (at) walk([])
+    setQuery('')
+    change('selected')
+  }
   const fileBytes = sum(p.items, (i) => i.accounted)
   const selectedBytes = sum(selectedItems, (i) => i.bytes)
   const protectedCount = p.items.filter((i) => !!i.blocked).length
@@ -374,15 +494,17 @@ function Preview({ data: p }: { data: Plan }) {
               发现 {status.processes.length} 个可能关联的进程，请先保存工作并关闭应用。
             </p>
           )}
-          <div className="confirm-list">
-            {p.apps.map((v, i) => (
-              <p key={v.id}>
+          <ReviewList
+            items={p.apps}
+            label="卸载程序与命令"
+            render={(v, i) => (
+              <>
                 <b>{v.name}</b>
                 <br />
                 {p.commands[i]}
-              </p>
-            ))}
-          </div>
+              </>
+            )}
+          />
           <p>请确认卸载程序来源可信。结束后将重新检查登记和磁盘，残留需另行确认。</p>
         </>,
         '继续卸载',
@@ -400,15 +522,12 @@ function Preview({ data: p }: { data: Plan }) {
                 ? '仅处理所选软件登记，磁盘文件保持不变。'
                 : '所选内容会从原位置移走，相关软件可能无法继续使用。同盘隔离暂不释放空间。'}
           </p>
-          <div className="confirm-list">
-            {selectedItems.map((i) => (
-              <div key={i.id}>{i.path}</div>
-            ))}
-          </div>
           <p>
-            共 {count} 项 · {bytes(selectedBytes)}
+            {count > reviewPageSize ? '确认后将处理全部 ' : '共 '}
+            {count} 项 · {bytes(selectedBytes)}
             {p.mode === 'force' ? '。强制移除将跳过原厂卸载程序。' : ''}
           </p>
+          <ReviewList items={selectedItems} label="所选项目路径" render={(i) => i.path} />
         </>,
         copy ? '创建备份' : '确认隔离',
         !copy,
@@ -558,8 +677,8 @@ function Preview({ data: p }: { data: Plan }) {
       className="plan-modal"
       footer={
         <>
-          <div className="grow min-w-0">
-            <strong>
+          <div className="grow min-w-0 plan-total" role="status">
+            <strong className={cn('num', selected.length && 'brand-text')}>
               {copy ? '备份' : '隔离'} {selected.length} 项 · {bytes(selectedBytes)}
             </strong>
             <p className="muted text-xs mt-1">
@@ -618,7 +737,7 @@ function Preview({ data: p }: { data: Plan }) {
               {n > 1 ? ' 等 ' + n + ' 款' : ''}
             </strong>
             {n > 1 && (
-              <button className="inline-link" onClick={() => setFull(!full)}>
+              <button className="inline-link" aria-expanded={full} onClick={() => setFull(!full)}>
                 清单{full ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
               </button>
             )}
@@ -632,6 +751,7 @@ function Preview({ data: p }: { data: Plan }) {
           size="sm"
           className={status?.processes.length ? 'warn-text' : ''}
           onClick={() => review(true)}
+          aria-haspopup="dialog"
         >
           <Activity />
           占用进程{status ? ' ' + status.processes.length : ''}
@@ -650,16 +770,14 @@ function Preview({ data: p }: { data: Plan }) {
       </div>
       <ImpactButton data={p} />
       {full && (
-        <div className="confirm-list">
-          {p.apps.map((a) => (
-            <div key={a.id}>
-              {a.name} · {a.version}
-            </div>
-          ))}
-        </div>
+        <ReviewList
+          items={p.apps}
+          label="预演软件清单"
+          render={(app) => app.name + (app.version ? ' · ' + app.version : '')}
+        />
       )}
       {ai && (
-        <div className="ai-answer">
+        <div className="ai-answer break" tabIndex={0} role="region" aria-label="本机模型说明">
           <strong>本机模型说明 · 仅供参考</strong>
           <p>{ai}</p>
         </div>
@@ -668,8 +786,9 @@ function Preview({ data: p }: { data: Plan }) {
         <motion.div
           className="folder-bar row gap-3"
           key={at}
-          initial={{ opacity: 0, x: 8 }}
+          initial={animate ? { opacity: 0.5, x: 8 } : false}
           animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: animate ? 0.17 : 0, ease: easing }}
         >
           <Button size="sm" variant="outline" onClick={leave}>
             <CornerLeftUp />
@@ -685,11 +804,11 @@ function Preview({ data: p }: { data: Plan }) {
       ) : (
         <Note tone={!copy ? 'warn' : ''}>
           {normal
-            ? '下方可勾选需要预先备份的内容。原厂卸载器的改动范围无法完全预知，卸载后会再次扫描。'
+            ? '可先勾选要备份的内容。原厂卸载器可能改动其他文件，卸载后会再次扫描。'
             : p.mode === 'entry'
               ? '仅处理失效登记，不删除安装文件。'
               : p.mode === 'force'
-                ? '跳过原厂卸载器。只处理勾选项，未选内容保留。某些组件可能仍需通过系统设置处理。'
+                ? '跳过原厂卸载器，只隔离勾选项。部分组件仍需通过系统设置处理。'
                 : p.mode === 'remains'
                   ? '仅显示卸载后仍然存在的项目。子项和所在目录不能重复选择。'
                   : p.mode === 'orphan'
@@ -702,7 +821,14 @@ function Preview({ data: p }: { data: Plan }) {
         </Note>
       )}
       {p.warnings.length > 0 && (
-        <div className="text-xs warn-text mt-2 plan-warnings">{p.warnings.join(' · ')}</div>
+        <div
+          className="text-xs warn-text mt-2 plan-warnings break"
+          tabIndex={0}
+          role="region"
+          aria-label="预演提醒"
+        >
+          {p.warnings.join(' · ')}
+        </div>
       )}
       {p.related.length > 0 && ['normal', 'force', 'analyse'].includes(p.mode) && (
         <button className="inline-link mt-1" onClick={() => chooseGroup([])}>
@@ -710,7 +836,7 @@ function Preview({ data: p }: { data: Plan }) {
           <ChevronRight size={14} />
         </button>
       )}
-      <div className="bar plan-tabs">
+      <div className="bar plan-tabs" ref={tabs} tabIndex={-1} role="group" aria-label="筛选预演项目">
         <Tabs
           mini
           value={view}
@@ -719,6 +845,7 @@ function Preview({ data: p }: { data: Plan }) {
             ['all', '全部', currentItems.length],
             ['ready', copy ? '可备份' : '可隔离', ready.length],
             ['protected', '受保护', currentItems.filter((i) => i.blocked).length],
+            ...(!at ? [['selected', '已选', selectedItems.length] as const] : []),
           ]}
         />
         <SearchField value={query} onChange={setQuery} placeholder="筛选路径和类型" />
@@ -730,13 +857,14 @@ function Preview({ data: p }: { data: Plan }) {
             itemKey={(i) => i.id}
             height={82}
             reset={query + view + at}
-            render={(i) => (
+            render={(i, index) => (
               <PlanRow
                 item={i}
+                index={index}
                 open={() => enter(i)}
                 details={() => evidence(i)}
                 chosen={selectedSet.has(i.id)}
-                select={() => choose((s) => toggleItem(s, i, p))}
+                select={() => toggle(i, index)}
                 copy={copy}
               />
             )}
@@ -747,36 +875,68 @@ function Preview({ data: p }: { data: Plan }) {
           title={
             at && !currentItems.length
               ? '目录为空'
-              : p.items.length
-                ? '没有匹配的项目'
-                : '未找到可列出的关联项'
+              : view === 'selected' && !selected.length
+                ? '还没有勾选项目'
+                : p.items.length
+                  ? '没有匹配的项目'
+                  : '未找到可列出的关联项'
           }
           hint={
-            at
-              ? '返回上级目录选择其他项目。'
-              : normal
-                ? '仍可使用原厂卸载程序。'
-                : p.skipped
-                  ? '部分位置未能访问。'
-                  : '当前扫描范围内没有更多结果。'
+            term || view !== 'all'
+              ? '清除筛选即可返回当前范围的全部项目。'
+              : at
+                ? '返回上级目录选择其他项目。'
+                : normal
+                  ? '仍可使用原厂卸载程序。'
+                  : p.skipped
+                    ? '部分位置未能访问。'
+                    : '当前扫描范围内没有更多结果。'
           }
-        />
+        >
+          {(term || view !== 'all') && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setQuery('')
+                change('all')
+                tabs.current?.querySelector<HTMLButtonElement>('button')?.focus()
+              }}
+            >
+              清除筛选
+            </Button>
+          )}
+        </Empty>
       )}
       <div className="row gap-4 plan-actions">
-        {!at && (
+        {!at && view !== 'selected' && (
           <button
             className="inline-link"
+            title="用当前列表中的可选主项替换原有选择"
             disabled={!mainItems.length}
             onClick={() => choose(selectMainItems(mainItems))}
           >
             选择可{copy ? '备份' : '隔离'}的主项
           </button>
         )}
-        <button className="inline-link" disabled={!selected.length} onClick={() => choose([])}>
+        <button
+          className="inline-link"
+          disabled={!selected.length}
+          onClick={() => {
+            nextFocus.current = { index: -1, checkbox: false }
+            choose([])
+          }}
+        >
           清空
         </button>
         <div className="spacer" />
-        <small className="muted">默认不勾选任何项目</small>
+        {hiddenCount > 0 ? (
+          <button className="inline-link warn-text" onClick={revealSelected}>
+            当前列表之外已选 {hiddenCount} 项 · 查看
+          </button>
+        ) : (
+          <small className="muted">{selected.length ? '执行前需再次确认' : '默认不勾选任何项目'}</small>
+        )}
       </div>
       <AnimatePresence>
         {group && (
@@ -836,7 +996,7 @@ function Results({ data }: { data: ResultSet }) {
   const [query, search] = useState('')
   const [issues, filterIssues] = useState(false)
   const [page, turn] = useState(0)
-  const batch = data.items.length > 40
+  const batch = data.items.length > 8 || (bad > 0 && ok > 0)
   const rows = useMemo(() => {
     if (!batch || (!query && !(issues && bad))) return data.items
     return data.items.filter((i) => (!issues || !bad || !i.ok) && matches(query, i.name, i.message))
@@ -885,17 +1045,25 @@ function Results({ data }: { data: ResultSet }) {
   }
   return (
     <Modal
+      className="outcome-view"
       title={
         <>
-          {bad ? <AlertCircle className="warn-text" /> : <CheckCircle2 className="good-text" />}
+          {bad ? (
+            <AlertCircle className="warn-text" />
+          ) : ok ? (
+            <CheckCircle2 className="good-text" />
+          ) : (
+            <Info className="brand-text" />
+          )}
           {data.title}
         </>
       }
       close={close}
       footer={
         <>
-          <div className="grow muted text-sm">
-            完成 {ok} 项{bad ? ` · 未完成 ${bad} 项` : ''}
+          <div className="grow text-sm num outcome-total" role="status">
+            <span className={ok ? 'good-text' : 'muted'}>完成 {ok} 项</span>
+            {bad > 0 && <span className="warn-text">未完成 {bad} 项</span>}
           </div>
           {ticket ? (
             <Button variant="outline" onClick={retry}>
@@ -920,7 +1088,7 @@ function Results({ data }: { data: ResultSet }) {
         </>
       }
     >
-      {data.message && <Note tone={bad ? 'warn' : 'good'}>{data.message}</Note>}
+      {data.message && <Note tone={bad ? 'warn' : ok ? 'good' : ''}>{data.message}</Note>}
       {retryId && (
         <div className="delayed">
           <strong>有 {data.items.filter((i) => i.retry).length} 项被占用</strong>
@@ -958,7 +1126,9 @@ function Results({ data }: { data: ResultSet }) {
               仅未完成
             </label>
           )}
-          <span>{rows.length} 项</span>
+          <span className="num" role="status">
+            {rows.length} 项
+          </span>
           {pages > 1 && (
             <div className="row gap-2">
               <Button variant="outline" size="sm" disabled={!current} onClick={() => turn(current - 1)}>
@@ -979,10 +1149,12 @@ function Results({ data }: { data: ResultSet }) {
           )}
         </div>
       )}
-      <div className="mt-3 outcome-list">
+      <div className="mt-3 outcome-list" key={current}>
+        {!data.items.length && <p className="muted">没有可列出的处理记录</p>}
         {batch && !rows.length && <p className="muted">没有匹配的结果</p>}
         {rows.slice(current * 40, (current + 1) * 40).map((i, k) => (
-          <div className="queue-item" key={k}>
+          <div className="queue-item" key={k} data-issue={!i.ok || undefined}>
+            <span className="sr-only">{i.ok ? '已完成' : '未完成'}</span>
             {i.ok ? (
               <Check size={16} className="good-text" />
             ) : (

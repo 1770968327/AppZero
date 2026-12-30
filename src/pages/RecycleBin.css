@@ -37,6 +37,18 @@
   color: var(--good);
   background: var(--good-bg);
 }
+.bin-mark.media {
+  color: var(--nav-ink);
+  background: linear-gradient(135deg, var(--faint), var(--nav-active));
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.motion-off) .bin-table .row-primary svg {
+    transition: rotate 320ms var(--ease-bounce);
+  }
+  :root:not(.motion-off) .bin-table .row-primary:enabled:is(:hover, :focus-visible) svg {
+    rotate: -32deg;
+  }
+}
 .bin-grid .app-label > .ellipsis {
   display: block;
   line-height: 1.35;

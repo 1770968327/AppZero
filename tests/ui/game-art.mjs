@@ -77,6 +77,34 @@ await scenario(
       path: '.checks/screenshots/' + prefix + 'card.png',
       clip: { x: box.x - 6, y: box.y - 16, width: box.width + 12, height: box.height + 22 },
     })
+    // Re-enter with one icon replaced outside the app. Old covers must be
+    // revalidated without sending unchanged images over IPC again.
+    const poster = btn('查看游戏 流光之城').locator('.game-picture')
+    const original = await poster.getAttribute('src')
+    const posterId = await poster.evaluate((el) => el.closest('.game-tile').dataset.gameId)
+    await navigate('软件管理')
+    await writeFile(join(folder(1), 'game.png'), square(96))
+    await p.evaluate((id) => {
+      const send = window.sendToLab
+      window.sendToLab = async (request) => {
+        const result = await send(request)
+        if (request.op === 'gameArt' && request.id === id && request.mode === 'poster') {
+          window.reusedPoster = result === 'unchanged'
+          window.sendToLab = send
+        }
+        return result
+      }
+    }, posterId)
+    await navigate('游戏与 MOD')
+    assert.equal(await poster.getAttribute('src'), original)
+    assert.equal(await p.evaluate(() => window.reusedPoster), true)
+    assert.equal(
+      await small.evaluate(async (image) => {
+        await image.decode()
+        return image.naturalWidth
+      }),
+      96,
+    )
     await tile.click()
     await p.locator('.game-banner .foil-icon').waitFor()
     assert.equal(await p.locator('.game-banner .foil-icon').evaluate((el) => el.naturalWidth), 256)

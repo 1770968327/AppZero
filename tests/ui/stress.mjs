@@ -7,6 +7,57 @@ const metrics = {
   syntheticRows,
   scenario: 'React rendering, headless Edge, lab data augmented in the local test transport',
 }
+
+// Compare the first visit and a repeat on the same display. Report elapsed
+// times rather than imposing a frame budget on different devices or CI hosts.
+async function measureNavigation() {
+  const routes = [
+    ['2', 'discover'],
+    ['3', 'mods'],
+    ['0', 'videos'],
+    ['4', 'space'],
+    ['6', 'startup'],
+    ['7', 'vault'],
+    ['8', 'history'],
+    ['9', 'transfer'],
+    [',', 'settings'],
+    ['5', 'monitor'],
+    ['1', 'library'],
+  ]
+  const timings = []
+  const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(performance.now())))
+  for (const visit of ['first', 'repeat']) {
+    for (const [key, page] of routes) {
+      const started = await frame()
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key,
+          altKey: key !== ',',
+          ctrlKey: key === ',',
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+      let last = started,
+        longest = 0,
+        heading
+      do {
+        const now = await frame()
+        longest = Math.max(longest, now - last)
+        last = now
+        if (
+          heading === undefined &&
+          document.querySelector('.page:not([inert])[data-page="' + page + '"] h1')
+        )
+          heading = now - started
+        if (heading === undefined && now - started > 5000) throw Error('Page did not open: ' + page)
+      } while (last - started < 630 || heading === undefined)
+      timings.push({ visit, page, headingMs: Math.round(heading), maxGapMs: Math.round(longest) })
+    }
+  }
+  return timings
+}
+
 await scenario(
   'stress',
   async ({ p, btn, click, wait, settle, shot, menu, dlg, confirm, close, ops, navigate }) => {
@@ -18,6 +69,8 @@ await scenario(
     const count = () => p.locator('.app-row').count()
     metrics.initialRows = await count()
     assert(metrics.initialRows < 35)
+    metrics.navigation = await p.evaluate(measureNavigation)
+    await btn('查看 Prism Studio').waitFor()
     const field = p.getByPlaceholder('搜索名称、发布者或路径')
     const searches = []
     for (const n of ['09817', '02612', '04102', '10000', '00005']) {

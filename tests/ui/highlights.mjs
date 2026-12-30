@@ -28,7 +28,9 @@ function watchFrames() {
       const extra = el.scrollWidth - el.clientWidth
       if (
         extra > 0 &&
-        (el === nav || el.matches('.tabs') || /auto|scroll/.test(getComputedStyle(el).overflowX))
+        (el === nav ||
+          el.matches('.tabs, .section-tabs') ||
+          /auto|scroll/.test(getComputedStyle(el).overflowX))
       ) {
         // Trial filters can be scrolled only as far as the actual row of buttons.
         if (el.matches('.trial-tabs .tabs')) {
@@ -36,7 +38,7 @@ function watchFrames() {
           if (beyondButtons > 0) record(el, 'extra filter width', beyondButtons)
         } else if (!el.matches('.disk-strip, .azt-bulk')) record(el, 'width', extra)
       }
-      if (el.matches('.tabs') && el.scrollHeight > el.clientHeight)
+      if (el.matches('.tabs, .section-tabs') && el.scrollHeight > el.clientHeight)
         record(el, 'height', el.scrollHeight - el.clientHeight)
     }
     requestAnimationFrame(sample)
@@ -71,7 +73,7 @@ await scenario(
       '恢复与记录',
       '搬家与备份',
     ])
-    // An outgoing page can remain mounted during an opacity-only exit.
+    // An outgoing page can remain mounted while it folds away.
     const current = p.locator('.page:not([inert])')
     const nav = async (name) => {
       const item = sidebar.getByRole('button', { name, exact: true })
@@ -98,6 +100,19 @@ await scenario(
     }
 
     await nav('启动与后台')
+    // Select the subpage while the parent is still rotating. The indicator
+    // can otherwise pick up a 1px vertical offset from the 3D projection.
+    await sidebar.getByRole('button', { name: '软件管理' }).click()
+    await current
+      .locator('.section-tabs button')
+      .last()
+      .evaluate(async (button) => {
+        for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+        button.click()
+      })
+    await current.locator('.section-tabs [aria-pressed="true"]').filter({ hasText: '安装跟踪' }).waitFor()
+    await settle()
+    await nav('软件管理')
     await nav('恢复与记录')
     await sidebar.getByRole('button', { name: '启动与后台' }).hover()
     await wait(190)

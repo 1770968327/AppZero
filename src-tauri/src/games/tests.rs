@@ -32,11 +32,14 @@ fn artwork_precedence_and_preferences() -> Result<()> {
     assert_eq!(list["games"][0]["artId"], 620);
     assert_eq!(list["artwork"], json!({"mode":"steam","grid":false,"igdb":false}));
     let get = || issue(&e, json!({"op":"gameArt","id":id}));
-    assert_eq!(get()?["width"], 256);
-    assert_eq!(get()?["icon"], true);
+    let first = get()?;
+    assert_eq!(first["width"], 256);
+    assert_eq!(first["icon"], true);
+    let again = || issue(&e, json!({"op":"gameArt","id":id,"extra":first["cacheTag"]}));
+    assert_eq!(again()?, "unchanged");
     fs::write(dir.join("banner.png"), png(900, 450)?)?;
     issue(&e, json!({"op":"gameList","flag":true}))?;
-    assert_eq!(get()?["layout"], "wide");
+    assert_eq!(again()?["layout"], "wide");
     let remote = art::picture(&png(600, 900)?, "Steam")?;
     e.db.cache_art(&format!("online-false-{id}"), &remote)?;
     assert_eq!(get()?["source"], "Steam");

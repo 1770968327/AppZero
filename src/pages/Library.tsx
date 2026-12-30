@@ -1,22 +1,6 @@
-import {
-  lazy,
-  Suspense,
-  useId,
-  useMemo,
-  useState,
-  useRef,
-  useEffect,
-  useDeferredValue,
-  type MouseEvent,
-} from 'react'
-import {
-  getCoreRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-  type SortingState,
-} from '@tanstack/react-table'
-import { motion, AnimatePresence } from 'motion/react'
+import { useId, useMemo, useState, useRef, useEffect, useDeferredValue, type MouseEvent } from 'react'
+import { orderColumns, orderedApps, toggleOrder, type AppOrder } from '@/lib/libraryOrder'
+import { deferredView } from '@/lib/deferredView'
 import {
   Settings2,
   FolderSync,
@@ -51,6 +35,7 @@ import {
   beginTransfer,
   useAZ,
   set,
+  get,
   go,
   refresh,
   plan,
@@ -60,7 +45,7 @@ import {
   reveal,
   toast,
 } from '@/lib/state'
-import { bytes, cn, kindText, locked, visible, recent, sum } from '@/lib/utils'
+import { bytes, cn, kindText, locked, visible, searchTerms, recent, sum } from '@/lib/utils'
 import type { AppInfo, Tab } from '@/lib/types'
 import {
   Button,
@@ -78,27 +63,23 @@ import {
   Tabs,
   VirtualList,
   type MenuItem,
-  spring,
 } from '@/components/common'
 import { SectionHeader } from '@/components/SectionHeader'
+import './Library.css'
 
-const RecycleBin = lazy(() => import('./RecycleBin'))
+const RecycleBin = deferredView(
+  async () => (await import('./RecycleBin')).default,
+  <Loading text="正在打开回收站…" />,
+)
 
 type LibraryTab = Tab | 'recycle'
-const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' })
-const columns: ColumnDef<AppInfo>[] = [
-  { accessorKey: 'name', sortingFn: (a, b) => collator.compare(a.original.name, b.original.name) },
-  { accessorKey: 'bytes', sortDescFirst: true },
-  { accessorKey: 'version', sortingFn: (a, b) => collator.compare(a.original.version, b.original.version) },
-  { accessorKey: 'installed', sortDescFirst: true },
-]
-const labels: Record<string, string> = {
+const labels = {
   name: '应用名称',
   bytes: '占用大小',
   installed: '安装日期',
   version: '版本',
 }
-const memory: { tab: LibraryTab; query: string; sort: SortingState } = {
+const memory: { tab: LibraryTab; query: string; sort: AppOrder } = {
   tab: 'all',
   query: '',
   sort: [{ id: 'name', desc: false }],
@@ -109,7 +90,7 @@ export function libraryFocus(tab: LibraryTab = 'all', query = '') {
   go('library')
   window.dispatchEvent(new CustomEvent('library-search', { detail: { query, tab } }))
 }
-export function appMenu(app: AppInfo): MenuItem[] {
+function appMenu(app: AppInfo): MenuItem[] {
   const can = !locked(app),
     desktop = app.kind === 'desktop'
   const normal = can && app.kind !== 'portable' && !app.issue
@@ -168,10 +149,11 @@ export default function Library() {
   const [query, setQuery] = useState(memory.query),
     queryForList = useDeferredValue(query)
   const [tab, selectTab] = useState<LibraryTab>(memory.tab),
-    [sorting, setSorting] = useState<SortingState>(memory.sort)
+    [sorting, setSorting] = useState<AppOrder>(memory.sort)
   const [batch, setBatch] = useState(false),
     [chosen, choose] = useState<string[]>([])
   const [filter, filterBy] = useState('all')
+  const last = useRef<string | null>(null)
   useEffect(() => {
     const onSearch = (e: Event) => {
       const { query, tab } = (e as CustomEvent<{ query: string; tab: LibraryTab }>).detail
@@ -180,12 +162,12 @@ export default function Library() {
       filterBy('all')
       setBatch(false)
       choose([])
+      last.current = null
     }
     window.addEventListener('library-search', onSearch)
     return () => window.removeEventListener('library-search', onSearch)
   }, [])
-  const last = useRef(-1),
-    input = useRef<HTMLInputElement>(null)
+  const input = useRef<HTMLInputElement>(null)
   useEffect(() => {
     memory.tab = tab
     memory.sort = sorting
@@ -198,15 +180,16 @@ export default function Library() {
     }
     selectTab(v)
     filterBy('all')
-    last.current = -1
+    last.current = null
   }
   function toggleBatch() {
     setBatch(!batch)
     choose([])
-    last.current = -1
+    last.current = null
   }
   useEffect(() => {
     const handle = (e: KeyboardEvent) => {
+      if (get().page !== 'library') return
       if (document.querySelector('[role=dialog],[role=alertdialog],[role=menu]')) return
       if (e.ctrlKey && e.key === 'Tab') {
         e.preventDefault()
@@ -232,64 +215,72 @@ export default function Library() {
     window.addEventListener('keydown', handle)
     return () => window.removeEventListener('keydown', handle)
   }, [batch, tab])
-  const filtered = useMemo(
-    () =>
-      tab === 'recycle'
-        ? []
-        : apps.filter(
-            (a) =>
-              visible(a, tab, queryForList, settings.recent) &&
-              (filter === 'all' ||
-                (filter === 'broken' && a.kind === 'desktop' && a.issue && !locked(a)) ||
-                (filter === 'traced' && a.traced) ||
-                (filter === 'large' && a.bytes >= 1024 ** 3) ||
-                (filter === 'system' && a.system) ||
-                (filter === 'hidden' && a.hidden)),
-          ),
-    [apps, tab, queryForList, settings.recent, filter],
-  )
-  const table = useReactTable({
-    data: filtered,
-    columns,
-    state: { sorting },
-    onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    enableSortingRemoval: false,
-    getRowId: (a) => a.id,
-  })
-  const rows = table.getRowModel().rows
-  const available = useMemo(() => filtered.filter((a) => !locked(a)).map((a) => a.id), [filtered])
-  const availableSet = useMemo(() => new Set(available), [available])
-  const byId = useMemo(() => new Map(apps.map((a) => [a.id, a])), [apps])
-  const selected = chosen.map((id) => byId.get(id)).filter((a): a is AppInfo => !!a && !locked(a))
+  const { rows, exportIds, totalBytes, maxBytes } = useMemo(() => {
+    const terms = searchTerms(queryForList)
+    const rows: AppInfo[] = []
+    const exportIds: string[] = []
+    let totalBytes = 0,
+      maxBytes = 1
+    if (tab !== 'recycle') {
+      for (const a of orderedApps(apps, sorting)) {
+        if (!visible(a, tab, terms, settings.recent)) continue
+        if (filter === 'broken' && (a.kind !== 'desktop' || !a.issue || locked(a))) continue
+        if (filter === 'traced' && !a.traced) continue
+        if (filter === 'large' && a.bytes < 1024 ** 3) continue
+        if (filter === 'system' && !a.system) continue
+        if (filter === 'hidden' && !a.hidden) continue
+        rows.push(a)
+        exportIds.push(a.id)
+        totalBytes += a.bytes
+        maxBytes = Math.max(maxBytes, a.bytes)
+      }
+    }
+    return { rows, exportIds, totalBytes, maxBytes }
+  }, [apps, sorting, tab, queryForList, settings.recent, filter])
+  const available = useMemo(() => {
+    const ids = new Set<string>()
+    if (batch) for (const a of rows) if (!locked(a)) ids.add(a.id)
+    return ids
+  }, [batch, rows])
+  const byId = useMemo(() => (batch ? new Map(apps.map((a) => [a.id, a])) : null), [apps, batch])
+  const selected = chosen.map((id) => byId?.get(id)).filter((a): a is AppInfo => !!a && !locked(a))
   const selectedIds = selected.map((a) => a.id)
-  const checkedInList = selectedIds.filter((id) => availableSet.has(id)).length
+  const checkedIds = new Set(selectedIds)
+  const checkedInList = selectedIds.filter((id) => available.has(id)).length
   const selectAll = () => {
-    if (checkedInList === available.length || (selectedIds.length === 500 && checkedInList))
-      choose(selectedIds.filter((id) => !availableSet.has(id)))
+    last.current = null
+    if (checkedInList === available.size || (selectedIds.length === 500 && checkedInList))
+      choose(selectedIds.filter((id) => !available.has(id)))
     else {
-      const next = new Set([...selectedIds, ...rows.filter((r) => !locked(r.original)).map((r) => r.id)])
+      const next = new Set(selectedIds)
+      for (const id of available) {
+        next.add(id)
+        if (next.size > 500) break
+      }
       if (next.size > 500) toast('单批最多处理 500 款，已按当前顺序选择前 500 款')
       choose(Array.from(next).slice(0, 500))
     }
   }
   const toggle = (app: AppInfo, index: number, shift = false) => {
     if (locked(app)) return
+    // Sorting or filtering can move the last selected app, or hide it altogether.
+    const anchor = shift && last.current ? rows.findIndex((row) => row.id === last.current) : -1
     const range =
-      shift && last.current >= 0
+      anchor >= 0
         ? rows
-            .slice(Math.min(last.current, index), Math.max(last.current, index) + 1)
-            .filter((r) => !locked(r.original))
+            .slice(Math.min(anchor, index), Math.max(anchor, index) + 1)
+            .filter((a) => !locked(a))
             .map((r) => r.id)
         : [app.id]
-    if (chosen.includes(app.id)) choose((ids) => ids.filter((id) => !range.includes(id)))
-    else {
+    if (checkedIds.has(app.id)) {
+      const remove = new Set(range)
+      choose((ids) => ids.filter((id) => !remove.has(id)))
+    } else {
       const next = new Set([...chosen, ...range])
       if (next.size > 500) toast('单批最多处理 500 款')
       choose([...next].slice(0, 500))
     }
-    last.current = index
+    last.current = app.id
   }
   function rowAction(a: AppInfo, index: number, e?: MouseEvent) {
     if (e?.ctrlKey || e?.shiftKey || batch) {
@@ -300,8 +291,6 @@ export default function Library() {
     }
   }
   const regular = selected.every((a) => !a.issue && a.kind !== 'portable')
-  const totalBytes = useMemo(() => sum(filtered, (a) => a.bytes), [filtered])
-  const maxBytes = useMemo(() => filtered.reduce((n, a) => Math.max(a.bytes, n), 1), [filtered])
   const protectOnly = tab === 'protected'
   const status =
     filter === 'all'
@@ -327,13 +316,7 @@ export default function Library() {
   const categories = (
     <Tabs<LibraryTab> cursorId={categoryId} value={tab} change={changeTab} options={options} />
   )
-  if (tab === 'recycle') {
-    return (
-      <Suspense fallback={<Loading text="正在打开回收站…" />}>
-        <RecycleBin categories={categories} />
-      </Suspense>
-    )
-  }
+  if (tab === 'recycle') return <RecycleBin categories={categories} />
   const clear = () => {
     setQuery('')
     filterBy('all')
@@ -382,7 +365,7 @@ export default function Library() {
             >
               <RefreshCw className={refreshing ? 'spin' : ''} size={16} />
             </IconButton>
-            <Export type="apps" ids={rows.map((r) => r.id)} small />
+            <Export type="apps" ids={exportIds} small />
           </>
         }
       />
@@ -446,6 +429,7 @@ export default function Library() {
             variant={batch ? 'secondary' : 'outline'}
             size="sm"
             className="batch-trigger"
+            aria-pressed={batch}
             onClick={toggleBatch}
           >
             {batch ? <X /> : <CheckSquare />}
@@ -463,32 +447,31 @@ export default function Library() {
       )}
       <div className={cn('data-table', batch && 'selecting')}>
         <div className="library-grid list-header">
-          {table.getFlatHeaders().map((h) => (
-            <div className="column-label" key={h.id}>
-              {batch && h.id === 'name' && (
-                <Checkbox
-                  aria-label="选择当前筛选"
-                  checked={checkedInList > 0 && (checkedInList === available.length || 'indeterminate')}
-                  onCheckedChange={selectAll}
-                  disabled={!available.length}
-                />
-              )}
-              <button
-                onClick={h.column.getToggleSortingHandler()}
-                aria-label={'按' + labels[h.id] + '排序'}
-                className={h.column.getIsSorted() ? 'sorted' : ''}
-              >
-                {labels[h.id]}
-                {h.column.getIsSorted() === 'asc' ? (
-                  <ArrowUp />
-                ) : h.column.getIsSorted() === 'desc' ? (
-                  <ArrowDown />
-                ) : (
-                  <ArrowUpDown />
+          {orderColumns.map((id) => {
+            const order = sorting.find((part) => part.id === id)
+            return (
+              <div className="column-label" key={id}>
+                {batch && id === 'name' && (
+                  <Checkbox
+                    aria-label="选择当前筛选"
+                    checked={checkedInList > 0 && (checkedInList === available.size || 'indeterminate')}
+                    onCheckedChange={selectAll}
+                    disabled={!available.size}
+                  />
                 )}
-              </button>
-            </div>
-          ))}
+                <button
+                  onClick={({ shiftKey }) =>
+                    setSorting((old) => toggleOrder(old, id, shiftKey, !rows.length))
+                  }
+                  aria-label={'按' + labels[id] + '排序'}
+                  className={order ? 'sorted' : ''}
+                >
+                  {labels[id]}
+                  {!order ? <ArrowUpDown /> : order.desc ? <ArrowDown /> : <ArrowUp />}
+                </button>
+              </div>
+            )
+          })}
           <div className="op-heading">操作</div>
         </div>
         {loading ? (
@@ -522,9 +505,8 @@ export default function Library() {
             height={rowHeight}
             itemKey={(r) => r.id}
             reset={tab + queryForList + filter + JSON.stringify(sorting)}
-            render={(row, index) => {
-              const a = row.original,
-                checked = chosen.includes(a.id),
+            render={(a, index) => {
+              const checked = checkedIds.has(a.id),
                 readonly = locked(a)
               const normal = !readonly && a.kind !== 'portable' && !a.issue
               const special = readonly
@@ -580,7 +562,7 @@ export default function Library() {
                       <div className="size-bar">
                         <div
                           style={{
-                            width: Math.max(3, Math.min(100, Math.sqrt(a.bytes / maxBytes) * 100)) + '%',
+                            transform: `scaleX(${Math.max(0.03, Math.sqrt(a.bytes / maxBytes))})`,
                           }}
                         />
                       </div>
@@ -608,13 +590,12 @@ export default function Library() {
                       </IconButton>
                     ) : (
                       <>
-                        <motion.button
+                        <button
                           className={cn(
                             'row-primary',
                             readonly && 'protected',
                             !!a.issue && !readonly && a.kind === 'desktop' && 'repair',
                           )}
-                          whileTap={{ scale: 0.94 }}
                           title={a.blocked || a.issue || '查看卸载预演'}
                           aria-label={(special === '查看' ? '查看原因' : special) + ' ' + a.name}
                           onClick={() =>
@@ -627,8 +608,8 @@ export default function Library() {
                         >
                           {readonly && <ShieldCheck size={13} />}
                           {special}
-                        </motion.button>
-                        <Menu items={appMenu(a)}>
+                        </button>
+                        <Menu items={() => appMenu(a)}>
                           <button className="icon-btn more-btn" aria-label={a.name + ' 更多操作'}>
                             <Ellipsis size={18} />
                           </button>
@@ -642,82 +623,75 @@ export default function Library() {
           />
         )}
       </div>
-      <AnimatePresence initial={false} mode="wait">
-        {batch ? (
-          <motion.div
-            key="multi"
-            className="batch-bar"
-            initial={{ y: 18, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 12, opacity: 0 }}
-            transition={spring}
+      {batch ? (
+        <div key="multi" className="batch-bar">
+          <div aria-live="polite" aria-atomic="true">
+            已选 <b key={selected.length}>{selected.length}</b> 款{' '}
+            <span> · {bytes(sum(selected, (a) => a.bytes))}</span>
+          </div>
+          <button
+            className="inline-link"
+            disabled={!selected.length}
+            onClick={() => {
+              choose([])
+              last.current = null
+            }}
           >
-            <div>
-              已选 <b>{selected.length}</b> 款 <span> · {bytes(sum(selected, (a) => a.bytes))}</span>
-            </div>
-            <button className="inline-link" onClick={() => choose([])}>
-              清空
-            </button>
-            <div className="spacer" />
-            <Menu
-              items={[
-                { label: '备份资料', icon: FolderSync, run: () => beginTransfer(selectedIds) },
-                { label: '批量换盘', icon: HardDrive, run: () => beginMove(selectedIds) },
-                {
-                  label: '自定义显示分组',
-                  icon: Boxes,
-                  disabled: selectedIds.length < 2,
-                  run: () => set({ familySeed: selectedIds }),
-                },
-                { label: '占用与影响分析', icon: ScanSearch, run: () => plan(selectedIds, 'analyse') },
-                { label: '仅清理缓存', icon: Layers, run: () => plan(selectedIds, 'cache') },
-                {
-                  label: '仅移除失效登记',
-                  icon: Unplug,
-                  disabled: selected.some((a) => !a.invalid || a.msi || a.kind !== 'desktop'),
-                  run: () => plan(selectedIds, 'entry'),
-                },
-                {
-                  label: '批量强制移除',
-                  icon: Trash2,
-                  danger: true,
-                  disabled: selected.some((a) => a.kind === 'store'),
-                  run: () => plan(selectedIds, 'force'),
-                },
-              ]}
-            >
-              <Button variant="outline" disabled={!selected.length}>
-                更多操作
-                <Ellipsis />
-              </Button>
-            </Menu>
-            <Button
-              disabled={!selected.length || !regular}
-              title={!regular ? '所选项含无卸载器的程序，请使用更多操作' : '逐个执行原厂卸载'}
-              onClick={() => plan(selectedIds, 'normal')}
-            >
-              <PackageMinus />
-              批量卸载
+            清空
+          </button>
+          <div className="spacer" />
+          <Menu
+            items={[
+              { label: '备份资料', icon: FolderSync, run: () => beginTransfer(selectedIds) },
+              { label: '批量换盘', icon: HardDrive, run: () => beginMove(selectedIds) },
+              {
+                label: '自定义显示分组',
+                icon: Boxes,
+                disabled: selectedIds.length < 2,
+                run: () => set({ familySeed: selectedIds }),
+              },
+              { label: '占用与影响分析', icon: ScanSearch, run: () => plan(selectedIds, 'analyse') },
+              { label: '仅清理缓存', icon: Layers, run: () => plan(selectedIds, 'cache') },
+              {
+                label: '仅移除失效登记',
+                icon: Unplug,
+                disabled: selected.some((a) => !a.invalid || a.msi || a.kind !== 'desktop'),
+                run: () => plan(selectedIds, 'entry'),
+              },
+              {
+                label: '批量强制移除',
+                icon: Trash2,
+                danger: true,
+                disabled: selected.some((a) => a.kind === 'store'),
+                run: () => plan(selectedIds, 'force'),
+              },
+            ]}
+          >
+            <Button variant="outline" disabled={!selected.length}>
+              更多操作
+              <Ellipsis />
             </Button>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="normal"
-            className="table-foot"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+          </Menu>
+          <Button
+            disabled={!selected.length || !regular}
+            title={!regular ? '所选项含无卸载器的程序，请使用更多操作' : '逐个执行原厂卸载'}
+            onClick={() => plan(selectedIds, 'normal')}
           >
-            <div className="row gap-1.5">
-              <ShieldCheck size={14} />
-              {protectOnly ? '系统组件与隐藏条目默认只读' : '卸载前预演 · 受保护内容自动排除'}
-            </div>
-            <span>
-              按住 <kbd>Ctrl</kbd> 或 <kbd>Shift</kbd> 多选
-            </span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <PackageMinus />
+            批量卸载
+          </Button>
+        </div>
+      ) : (
+        <div key="normal" className="table-foot">
+          <div className="row gap-1.5">
+            <ShieldCheck size={14} />
+            {protectOnly ? '系统组件与隐藏条目默认只读' : '卸载前预演 · 受保护内容自动排除'}
+          </div>
+          <span>
+            按住 <kbd>Ctrl</kbd> 或 <kbd>Shift</kbd> 多选
+          </span>
+        </div>
+      )}
     </>
   )
 }

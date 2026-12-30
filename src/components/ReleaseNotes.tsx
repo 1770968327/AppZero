@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useRef, useState, type KeyboardEvent } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Popover } from 'radix-ui'
 import { ChevronDown, Moon, Sun, X } from 'lucide-react'
-import { prefs, useAZ } from '@/lib/state'
+import { toggleTheme, useMotionEnabled } from '@/lib/appearance'
 import history from '@/release-notes.json'
 import { easing, logo, spring } from './common'
 import './ReleaseNotes.css'
@@ -25,13 +25,29 @@ function releaseDate(date: string, through?: string) {
   )
 }
 
+function navigateHistory(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return
+  const rows = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.release-row'))
+  const index = rows.indexOf(event.target as HTMLButtonElement)
+  if (index < 0) return
+  const next = {
+    ArrowUp: Math.max(0, index - 1),
+    ArrowDown: Math.min(rows.length - 1, index + 1),
+    Home: 0,
+    End: rows.length - 1,
+  }[event.key]
+  if (next === undefined) return
+  event.preventDefault()
+  rows[next].focus({ preventScroll: true })
+  rows[next].scrollIntoView({ block: 'nearest' })
+}
+
 export default function ReleaseNotes({ version, dark }: { version: string; dark: boolean }) {
   const [open, setOpen] = useState(false)
   const [unread, setUnread] = useState(() => !hasRead(version))
   const [expanded, setExpanded] = useState<string | null>(version)
   const first = useRef<HTMLButtonElement>(null)
-  const reduced = useReducedMotion()
-  const animate = useAZ((s) => s.settings.motion) && !reduced
+  const animate = useMotionEnabled()
 
   function changeOpen(show: boolean) {
     if (show) setExpanded(version)
@@ -99,7 +115,7 @@ export default function ReleaseNotes({ version, dark }: { version: string; dark:
                     type="button"
                     className="icon-btn"
                     aria-label={dark ? '切换为浅色主题' : '切换为深色主题'}
-                    onClick={() => prefs({ theme: dark ? 'light' : 'dark' })}
+                    onClick={(event) => toggleTheme(event.currentTarget)}
                   >
                     {dark ? <Sun size={18} /> : <Moon size={18} />}
                   </button>
@@ -109,7 +125,7 @@ export default function ReleaseNotes({ version, dark }: { version: string; dark:
                     </button>
                   </Popover.Close>
                 </div>
-                <div className="release-history">
+                <div className="release-history" onKeyDown={navigateHistory}>
                   {history.map(({ version: id, date, through, summary, items }) => {
                     const active = expanded === id
                     const current = id === version
@@ -130,7 +146,7 @@ export default function ReleaseNotes({ version, dark }: { version: string; dark:
                             <time dateTime={date}>{releaseDate(date, through)}</time>
                             <ChevronDown size={16} />
                           </span>
-                          {!active && <span className="release-summary">{summary}</span>}
+                          <span className="release-summary">{summary}</span>
                         </button>
                         <motion.div
                           id={panel}
@@ -140,9 +156,9 @@ export default function ReleaseNotes({ version, dark }: { version: string; dark:
                           animate={{ height: active ? 'auto' : 0, opacity: active ? 1 : 0 }}
                           transition={{ duration: animate ? 0.22 : 0, ease: easing }}
                           onAnimationComplete={() => {
-                            if (!active || current) return
+                            if (!active) return
                             const node = document.getElementById(panel)?.parentElement
-                            if (node?.parentElement && node.querySelector('[aria-expanded=true]'))
+                            if (node?.parentElement && node.querySelector('[aria-expanded=true]:focus'))
                               node.scrollIntoView({
                                 block:
                                   node.offsetHeight > node.parentElement.clientHeight ? 'start' : 'nearest',

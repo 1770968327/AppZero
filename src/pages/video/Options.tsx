@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import {
   FolderPlus,
   FolderOpen,
@@ -33,6 +33,18 @@ export default function Options({
 }) {
   const [tab, change] = useState(initial)
   const [draft, edit] = useState<Config>(data.config)
+  const panel = useRef<HTMLDivElement>(null)
+  const lastPath = useRef<HTMLDivElement>(null)
+  const pathCount = draft.sources.length + draft.hidden.length
+  const previousCount = useRef(pathCount)
+  useLayoutEffect(() => {
+    if (pathCount > previousCount.current) lastPath.current?.scrollIntoView({ block: 'nearest' })
+    previousCount.current = pathCount
+  }, [pathCount])
+  useLayoutEffect(() => {
+    const body = panel.current?.closest('.modal-body')
+    if (body) body.scrollTop = 0
+  }, [tab])
   const rule = draft.rules
   const rules = (v: Partial<Config['rules']>) => edit({ ...draft, rules: { ...rule, ...v } })
   const patch = (v: Partial<Config>) => edit({ ...draft, ...v })
@@ -225,7 +237,7 @@ export default function Options({
       }
     >
       <Tabs options={titles} value={tab} change={change} />
-      <div className="vm-fields">
+      <div className="vm-fields" ref={panel} key={tab}>
         {tab === 'scope' && (
           <>
             <h3>自动查找的位置</h3>
@@ -250,7 +262,11 @@ export default function Options({
               </Button>
             </div>
             {draft.sources.map((s, i) => (
-              <div className="vm-box" key={s.path}>
+              <div
+                className="vm-box"
+                key={s.path}
+                ref={i === draft.sources.length - 1 ? lastPath : undefined}
+              >
                 <div className="vm-line">
                   <bdi>{s.path}</bdi>
                   <IconButton
@@ -379,8 +395,8 @@ export default function Options({
                 添加隐藏目录
               </Button>
             </div>
-            {draft.hidden.map((path) => (
-              <div className="vm-line" key={path}>
+            {draft.hidden.map((path, i) => (
+              <div className="vm-line" key={path} ref={i === draft.hidden.length - 1 ? lastPath : undefined}>
                 <bdi>{path}</bdi>
                 <IconButton
                   label="取消隐藏"

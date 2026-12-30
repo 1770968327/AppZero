@@ -174,6 +174,64 @@
         padding-top: 13px;
         margin-top: 23px;
       }
+      @media screen {
+        body {
+          --accent: #5048da;
+          --hover: #f6f7fc;
+          --selected: #edf0ff;
+          background-image: radial-gradient(ellipse at top left, #8ca5fc25, transparent 52%);
+        }
+        .write input { background: transparent; }
+        label:not(.write):hover { background: var(--hover); }
+        label:not(.write):has(:checked) { background: var(--selected); }
+        input[type='checkbox']:checked {
+          color: white;
+          background: #5149d8;
+          border-color: var(--accent);
+        }
+        input:focus-visible { outline-color: var(--accent); }
+        section:not(:has(input[type='checkbox']:not(:checked))) h2::after {
+          content: '';
+          width: 16px;
+          height: 9px;
+          border: solid var(--accent);
+          border-width: 0 0 2px 2px;
+          transform: translateY(-2px) rotate(-45deg);
+        }
+      }
+      @media screen and (prefers-color-scheme: dark) {
+        body {
+          color-scheme: dark;
+          --accent: #b2adff;
+          --hover: #20283e;
+          --selected: #2c3154;
+          background-color: #0e1320;
+          color: #eef1ff;
+        }
+        main { background: #171c2c; box-shadow: 0 18px 60px #06082048, inset 0 0 0 1px #303850; }
+        .brand { color: #f5f7ff; }
+        header, footer, p, .write { color: #b9c4dd; }
+        h2 span { color: var(--accent); }
+        footer, .lead { border-color: #414964; }
+        .warning { background: #352a20; color: #ffdaa5; }
+      }
+      @media screen and (prefers-reduced-motion: no-preference) {
+        label:not(.write) { transition: background-color 150ms; }
+        input[type='checkbox'] {
+          transition: scale 230ms cubic-bezier(0.2, 1.55, 0.3, 1), background-color 140ms;
+        }
+        input[type='checkbox']:active { scale: 0.84; }
+        input[type='checkbox']:checked::before, h2::after {
+          animation: tick 240ms cubic-bezier(0.2, 1.55, 0.3, 1);
+        }
+      }
+      @keyframes tick {
+        from { scale: 0.5; opacity: 0; }
+      }
+      @media (forced-colors: active) {
+        input[type='checkbox'] { appearance: auto; }
+        input[type='checkbox']:checked::before { display: none; }
+      }
       @media screen and (max-width: 700px) {
         main {
           border-radius: 0;
@@ -378,7 +436,7 @@
       </section>
       <footer>
         <span>此页不会读取或上传你的资料。请勿填写密码。请在关闭前打印留存。</span
-        ><span>AppZero　0.11.3</span>
+        ><span>AppZero　0.11.5</span>
       </footer>
     </main>
   </body>

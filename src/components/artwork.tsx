@@ -1,6 +1,6 @@
-import { motion, useMotionValue, useSpring, useTransform, useReducedMotion } from 'motion/react'
-import { useId, useSyncExternalStore } from 'react'
-import { useAZ } from '@/lib/state'
+import { motion, useMotionValue, useSpring, useTransform } from 'motion/react'
+import { useEffect, useId, useSyncExternalStore } from 'react'
+import { useMotionEnabled } from '@/lib/appearance'
 import { spring } from './common'
 const visible = () => !document.hidden
 const subscribe = (notify: () => void) => {
@@ -9,9 +9,7 @@ const subscribe = (notify: () => void) => {
 }
 function useAmbient() {
   const shown = useSyncExternalStore(subscribe, visible)
-  const reduced = useReducedMotion(),
-    enabled = useAZ((s) => s.settings.motion)
-  return shown && !reduced && enabled
+  return useMotionEnabled() && shown
 }
 export function DropArt({ active = false }: { active?: boolean }) {
   const u = useId().replaceAll(':', ''),
@@ -24,10 +22,10 @@ export function DropArt({ active = false }: { active?: boolean }) {
       viewBox="0 0 164 97"
       fill="none"
       initial={false}
-      animate={active ? 'up' : 'idle'}
-      whileHover="up"
+      animate={active && !off ? 'up' : 'idle'}
+      whileHover={off ? undefined : 'up'}
       variants={{ idle: { scale: 1 }, up: { scale: 1.055 } }}
-      transition={spring}
+      transition={off ? { duration: 0 } : spring}
     >
       <defs>
         <linearGradient id={u + 'base'} x1="36" x2="128" y1="39" y2="80" gradientUnits="userSpaceOnUse">
@@ -95,8 +93,8 @@ export function DropArt({ active = false }: { active?: boolean }) {
           strokeWidth="5.5"
           strokeLinecap="round"
           strokeLinejoin="round"
-          animate={off ? {} : { y: [-1, 2, -1] }}
-          transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+          variants={{ idle: { y: 0 }, up: { y: [0, 4, 0] } }}
+          transition={off ? { duration: 0 } : { duration: 0.52, ease: 'easeInOut' }}
         />
       </motion.g>
       <path
@@ -116,8 +114,11 @@ export function DropArt({ active = false }: { active?: boolean }) {
           <motion.path
             d="M0 -6Q.4-.5 6 0Q.4.5 0 6Q-.4.5-6 0Q-.4-.5 0-6"
             fill={i % 2 ? '#28C7D9' : '#7579FF'}
-            animate={off ? {} : { scale: [0.78, 1.15, 0.78], opacity: [0.65, 1, 0.65] }}
-            transition={{ duration: 3, repeat: Infinity, delay: i * 0.7 }}
+            variants={{
+              idle: { scale: 1, opacity: 0.87 },
+              up: { scale: [1, 1.4, 1], opacity: [0.87, 1, 0.87] },
+            }}
+            transition={off ? { duration: 0 } : { duration: 0.54, delay: i * 0.065 }}
           />
         </g>
       ))}
@@ -138,6 +139,14 @@ export function OrbitArt({
   const x = useSpring(px, { stiffness: 120, damping: 16 }),
     y = useSpring(py, { stiffness: 120, damping: 16 })
   const rot = useTransform(x, [-20, 20], [-10, 10])
+  useEffect(() => {
+    if (disabled) {
+      px.jump(0)
+      py.jump(0)
+      x.jump(0)
+      y.jump(0)
+    }
+  }, [disabled, px, py, x, y])
   return (
     <div
       className={'orb-art ' + type}
@@ -159,8 +168,17 @@ export function OrbitArt({
           <motion.div
             key={n}
             className={`orbit-tile t${n}`}
-            animate={disabled ? {} : { y: [0, -(4 + n * 2), 0] }}
-            transition={{ duration: live ? 1.6 : 5, repeat: Infinity, delay: n * 0.2, ease: 'easeInOut' }}
+            animate={disabled ? { y: 0 } : { y: [0, -(4 + n * 2), 0] }}
+            transition={
+              disabled
+                ? { duration: 0 }
+                : {
+                    duration: live ? 1.6 : 2.1,
+                    repeat: live ? Infinity : 0,
+                    delay: n * 0.13,
+                    ease: 'easeInOut',
+                  }
+            }
           >
             <div />
           </motion.div>
@@ -168,8 +186,12 @@ export function OrbitArt({
         <motion.svg
           viewBox="0 0 128 128"
           className="orb-rings"
-          animate={disabled ? {} : { rotate: 360 }}
-          transition={{ repeat: Infinity, duration: live ? 5 : 24, ease: 'linear' }}
+          animate={disabled ? { rotate: 0 } : { rotate: live ? 360 : 42 }}
+          transition={
+            disabled
+              ? { duration: 0 }
+              : { repeat: live ? Infinity : 0, duration: live ? 5 : 2.4, ease: live ? 'linear' : 'easeOut' }
+          }
         >
           <circle cx="64" cy="64" r="61" stroke="currentColor" strokeDasharray="1.8 5.5" fill="none" />
           <circle cx="64" cy="3" r="3" fill="currentColor" />

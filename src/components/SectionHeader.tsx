@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { go, useAZ } from '@/lib/state'
+import { useMotionEnabled } from '@/lib/appearance'
 import type { Page } from '@/lib/types'
 import { Header } from './common'
 
@@ -42,6 +43,7 @@ export function SectionHeader({
   actions: ReactNode
 }) {
   const watching = useAZ((s) => !!s.activeTrace)
+  const animated = useMotionEnabled()
   const parent = navPage(page)
   const { title, pages } = sections[parent]
   return (
@@ -49,28 +51,36 @@ export function SectionHeader({
       <Header title={title} actions={actions} />
       <div className="section-strip">
         <div className="section-tabs" role="group" aria-label={title + '分页'}>
-          {pages.map(([id, label]) => (
-            <button
-              type="button"
-              key={id}
-              aria-pressed={id === page}
-              onClick={(event) => {
-                if (page === id) return
-                go(id)
-                if (event.detail === 0) {
-                  requestAnimationFrame(() =>
-                    document
-                      .querySelector<HTMLElement>('.page:not([inert]) .section-tabs [aria-pressed="true"]')
-                      ?.focus({ preventScroll: true }),
-                  )
-                }
-              }}
-            >
-              {label}
-              {id === 'monitor' && watching && <span className="live-dot" aria-hidden="true" />}
-              {page === id && <motion.i layoutId={'section-' + parent} aria-hidden="true" />}
-            </button>
-          ))}
+          <div className="tab-list">
+            {pages.map(([id, label]) => (
+              <button
+                type="button"
+                key={id}
+                aria-pressed={id === page}
+                onClick={(event) => {
+                  if (page === id) return
+                  go(id)
+                  if (event.detail === 0) {
+                    requestAnimationFrame(() =>
+                      document
+                        .querySelector<HTMLElement>('.page:not([inert]) .section-tabs [aria-pressed="true"]')
+                        ?.focus({ preventScroll: true }),
+                    )
+                  }
+                }}
+              >
+                {label}
+                {id === 'monitor' && watching && <span className="live-dot" aria-hidden="true" />}
+                {page === id && (
+                  <motion.i
+                    layoutId={animated ? 'section-' + parent : undefined}
+                    transition={{ layout: { type: 'spring', stiffness: 565, damping: 35, mass: 0.7 } }}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="subtitle">{subtitle}</div>
       </div>

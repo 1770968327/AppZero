@@ -1,10 +1,13 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import {
   History,
   RotateCw,
   ArrowRight,
   FileSearch,
   FolderOpen,
+  HardDrive,
+  CircleCheck,
+  CircleAlert,
   ScanSearch,
   Search,
   Shield,
@@ -27,7 +30,7 @@ import {
 import { OrbitArt } from '@/components/artwork'
 import { fail, mergeApps, plan, reveal, run, safe, set, showProfiles, useAZ, toast } from '@/lib/state'
 import { pick } from '@/lib/api'
-import { dateTime, leaf, locked, matches } from '@/lib/utils'
+import { dateTime, leaf, locked, matches, searchTerms } from '@/lib/utils'
 import type { AppInfo, Discovery as FindingSet, Finding } from '@/lib/types'
 
 export function ClueList({ list }: { list: Finding[] }) {
@@ -92,19 +95,30 @@ export default function Discovery() {
     [query, needle] = useState(''),
     [detail, open] = useState(false)
   const [tab, change] = useState<View>(data ? 'portable' : 'missing')
-  const bad = apps.filter((a) => a.kind === 'desktop' && a.invalid && !locked(a))
-  const portable = apps.filter((a) => a.kind === 'portable')
+  const bad = useMemo(() => apps.filter((a) => a.kind === 'desktop' && a.invalid && !locked(a)), [apps])
+  const portable = useMemo(() => apps.filter((a) => a.kind === 'portable'), [apps])
   const clues = data?.clues || []
-  const orphans = data?.orphans || []
   const [marks, storeMarks] = useState<TrailList>({ archived: [], ignored: [] }),
     [past, showPast] = useState(false),
     [trail, showTrail] = useState<Trail>(),
     [pastQuery, filterPast] = useState('')
-  const history = [...missing, ...orphans].filter((a) => !marks.ignored.includes(a.id))
-  const archives = [
-    ...marks.archived,
-    ...[...missing, ...orphans].filter((a) => marks.ignored.includes(a.id)),
-  ].filter((a, i, list) => list.findIndex((x) => x.id === a.id) === i)
+  const { history, archives, ignored } = useMemo(() => {
+    const ignored = new Set(marks.ignored)
+    const candidates = [...missing, ...(data?.orphans || [])]
+    const seen = new Set<string>()
+    const archives = [...marks.archived, ...candidates.filter((a) => ignored.has(a.id))].filter((a) => {
+      if (seen.has(a.id)) return false
+      seen.add(a.id)
+      return true
+    })
+    return { history: candidates.filter((a) => !ignored.has(a.id)), archives, ignored }
+  }, [missing, data, marks])
+  const archiveResults = useMemo(() => {
+    if (!past) return []
+    const terms = searchTerms(pastQuery)
+    return terms.length ? archives.filter((a) => matches(terms, a.name, a.location, a.registry)) : archives
+  }, [past, archives, pastQuery])
+  const ScopeIcon = scope === 'deep' ? HardDrive : scope === 'folder' ? FolderOpen : ScanSearch
   const inspect = async (id: string, hide?: boolean) => {
     const record = await run<Trail>(
       '核对旧登记与当前归属',
@@ -196,10 +210,17 @@ export default function Discovery() {
       `已检查 ${result.scanned.toLocaleString()} 个位置，发现 ${result.programs.length} 款绿色程序和 ${result.clues.length} 条线索`,
     )
   }
-  const visible = (tab === 'missing' ? history : tab === 'invalid' ? bad : portable).filter((a) =>
-    matches(q, a.name, a.location, a.publisher, a.issue),
-  )
-  const visibleClues = clues.filter((c) => matches(q, c.path, c.reason))
+  const programs = tab === 'missing' ? history : tab === 'invalid' ? bad : portable
+  const visible = useMemo(() => {
+    const terms = searchTerms(q)
+    return terms.length && tab !== 'clue'
+      ? programs.filter((a) => matches(terms, a.name, a.location, a.publisher, a.issue))
+      : programs
+  }, [programs, q, tab])
+  const visibleClues = useMemo(() => {
+    const terms = searchTerms(q)
+    return terms.length && tab === 'clue' ? clues.filter((c) => matches(terms, c.path, c.reason)) : clues
+  }, [clues, q, tab])
   const status =
     tab === 'missing'
       ? '没有历史卸载记录'
@@ -240,7 +261,7 @@ export default function Discovery() {
           </>
         }
       />
-      <div className="tool-banner">
+      <div className="tool-banner" data-mode={scope}>
         <div className="grow min-w-0">
           <Tabs
             mini
@@ -255,12 +276,15 @@ export default function Discovery() {
               ['folder', '指定目录'],
             ]}
           />
-          <p className="ellipsis" title={scope === 'folder' ? root : ''}>
-            {scope === 'quick'
-              ? '检查应用数据、常用安装位置、开始菜单和桌面。'
-              : scope === 'deep'
-                ? '遍历所有本地固定磁盘，跳过系统保护目录和链接。'
-                : root || '选择一个要检查的目录'}
+          <p className="row gap-2 scan-scope" aria-live="polite">
+            <ScopeIcon size={16} aria-hidden />
+            <span key={scope} className="ellipsis" title={scope === 'folder' ? root : ''}>
+              {scope === 'quick'
+                ? '检查应用数据、常用安装位置、开始菜单和桌面。'
+                : scope === 'deep'
+                  ? '遍历所有本地固定磁盘，跳过系统保护目录和链接。'
+                  : root || '选择一个要检查的目录'}
+            </span>
           </p>
           <div className="row gap-3">
             <SearchField value={query} onChange={needle} placeholder="可选，输入曾卸载的软件或目录名" />
@@ -274,6 +298,11 @@ export default function Discovery() {
       </div>
       {data && (
         <div className="scan-meta row gap-2">
+          {data.limited ? (
+            <CircleAlert size={16} className="warn-text" />
+          ) : (
+            <CircleCheck size={16} className="good-text" />
+          )}
           <span className="ellipsis">
             已检查{' '}
             <b>
@@ -383,10 +412,11 @@ export default function Discovery() {
           close={() => showPast(false)}
         >
           <SearchField value={pastQuery} onChange={filterPast} placeholder="搜索旧位置或名称" />
-          {archives.length ? (
+          {archiveResults.length ? (
             <div className="trail-archives">
               <VirtualList
-                items={archives.filter((a) => matches(pastQuery, a.name, a.location, a.registry))}
+                items={archiveResults}
+                reset={pastQuery}
                 itemKey={(a) => a.id}
                 height={66}
                 render={(a) => (
@@ -395,14 +425,16 @@ export default function Discovery() {
                       <strong className="ellipsis block">{a.name}</strong>
                       <p className="ellipsis">{a.location || a.registry}</p>
                     </div>
-                    <Pill>{marks.ignored.includes(a.id) ? '已忽略' : '历史记录'}</Pill>
+                    <Pill>{ignored.has(a.id) ? '已忽略' : '历史记录'}</Pill>
                     <ArrowRight size={16} />
                   </button>
                 )}
               />
             </div>
           ) : (
-            <p className="muted mt-4">没有已忽略或已归档的线索。</p>
+            <p className="muted mt-4" role="status">
+              {archives.length ? '没有匹配的旧线索，请尝试其他关键词。' : '没有已忽略或已归档的线索。'}
+            </p>
           )}
         </Modal>
       )}
@@ -459,10 +491,11 @@ export default function Discovery() {
             扫描到 {data.roots.length} 个根目录，已跳过 {data.skipped} 处无法读取或含链接的位置。
             {data.limited ? '已达到上限，可分目录重新扫描。' : ''}
           </Note>
-          <div className="path-list">
+          <div className="path-list scan-roots">
             {data.roots.map((p) => (
               <p className="break" key={p}>
-                {p}
+                <FolderOpen size={16} aria-hidden />
+                <span>{p}</span>
               </p>
             ))}
           </div>

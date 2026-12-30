@@ -1,5 +1,6 @@
 import { GraphLaunch, LookupProof } from './Connections'
 import { useRef, useState } from 'react'
+import { deferredView } from '@/lib/deferredView'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   Database,
@@ -23,7 +24,7 @@ import {
   AppWindow,
 } from 'lucide-react'
 import { bytes, kindText, locked, matches, leaf } from '@/lib/utils'
-import { lazy, Suspense } from 'react'
+import { useMotionEnabled } from '@/lib/appearance'
 import { Families } from './Families'
 import {
   beginMove,
@@ -42,6 +43,7 @@ import {
 import { Glyph, Modal, Button, Pill, IconButton, Note, Empty, SearchField } from './common'
 import type { AppInfo, Lookup, WindowTarget, Trace } from '@/lib/types'
 import { libraryFocus } from '@/pages/Library'
+import './inspection.css'
 
 function Detail({ a }: { a: AppInfo }) {
   const all = useAZ((s) => s.apps)
@@ -54,6 +56,7 @@ function Detail({ a }: { a: AppInfo }) {
   return (
     <Modal
       side
+      className="inspect-drawer"
       title="软件详情"
       close={close}
       footer={
@@ -82,22 +85,41 @@ function Detail({ a }: { a: AppInfo }) {
         <div className="min-w-0 grow">
           <h3 className="break">{a.name}</h3>
           <p className="muted break">{a.publisher || '发布者未登记'}</p>
+          <div className="row gap-2 flex-wrap mt-2">
+            <Pill tone="brand">{kindText[a.kind]}</Pill>
+            {a.msi && <Pill>MSI</Pill>}
+            {a.traced && <Pill tone="good">已跟踪</Pill>}
+            {a.arch && <Pill>{a.arch}</Pill>}
+            {a.system && <Pill>系统组件</Pill>}
+            {a.hidden && <Pill>隐藏</Pill>}
+          </div>
         </div>
       </div>
-      <div className="row gap-2 flex-wrap mb-4">
-        <Pill tone="brand">{kindText[a.kind]}</Pill>
-        {a.msi && <Pill>MSI</Pill>}
-        {a.traced && <Pill tone="good">已跟踪</Pill>}
-        {a.arch && <Pill>{a.arch}</Pill>}
-        {a.system && <Pill>系统组件</Pill>}
-        {a.hidden && <Pill>隐藏</Pill>}
-      </div>
       {(a.blocked || a.issue) && <Note tone={a.blocked ? '' : 'warn'}>{a.blocked || a.issue}</Note>}
+      <dl className="inspect-summary data-type">
+        <div>
+          <dt>当前版本</dt>
+          <dd className="break">{a.version || '未登记'}</dd>
+        </div>
+        <div>
+          <dt>登记大小</dt>
+          <dd className="break">{bytes(a.bytes, '未知')}</dd>
+        </div>
+        <div>
+          <dt>{a.dateSource === 'registry' ? '登记更新' : '安装日期'}</dt>
+          <dd className="break">
+            {a.dateSource === 'registry' && a.installed ? '≈ ' : ''}
+            {a.installed || '未知'}
+          </dd>
+        </div>
+      </dl>
+      {a.dateSource === 'registry' && (
+        <p className="muted text-xs mt-2">
+          未登记安装日期。≈ 表示卸载登记最后修改时间，可能是更新软件时写入的。
+        </p>
+      )}
       <dl className="details">
         {[
-          ['当前版本', a.version || '未登记'],
-          ['登记大小', bytes(a.bytes, '未知')],
-          [a.dateSource === 'registry' ? '登记更新' : '安装日期', a.installed || '未知'],
           ['安装目录', a.location],
           ['卸载登记', a.registry],
           ['软件包', a.package],
@@ -108,21 +130,14 @@ function Detail({ a }: { a: AppInfo }) {
               <div key={label}>
                 <dt>{label}</dt>
                 <dd className="break">{content}</dd>
-                {['安装目录', '卸载登记', '软件包', '卸载命令'].includes(label) && (
-                  <IconButton className="small" label={'复制' + label} onClick={() => copyText(content)}>
-                    <Copy size={13} />
-                  </IconButton>
-                )}
+                <IconButton className="small" label={'复制' + label} onClick={() => copyText(content)}>
+                  <Copy size={14} />
+                </IconButton>
               </div>
             ),
         )}
       </dl>
-      {a.dateSource === 'registry' && (
-        <p className="muted text-xs mt-3">
-          未登记安装日期。≈ 表示卸载登记最后修改时间，可能是更新软件时写入的。
-        </p>
-      )}
-      <div className="section-heading">关联检查</div>
+      <h4 className="section-heading">关联检查</h4>
       <GraphLaunch id={a.id} />
       {a.traced && (
         <button
@@ -141,7 +156,7 @@ function Detail({ a }: { a: AppInfo }) {
         </button>
       )}
       {a.registry && (
-        <button className="action-link" onClick={() => registration(a.id)}>
+        <button className="action-link" aria-haspopup="dialog" onClick={() => registration(a.id)}>
           <Database />
           查看注册表项
           <ChevronRight />
@@ -157,16 +172,6 @@ function Detail({ a }: { a: AppInfo }) {
       <button className="action-link" onClick={() => go('startup', a.name)}>
         <Puzzle />
         检查关联启动项、服务和任务
-        <ChevronRight />
-      </button>
-      <button className="action-link" onClick={() => beginTransfer([a.id])}>
-        <FolderSync />
-        备份资料与重装保护
-        <ChevronRight />
-      </button>
-      <button className="action-link" onClick={() => beginMove([a.id])}>
-        <HardDrive />
-        同机换盘
         <ChevronRight />
       </button>
       <button className="action-link" onClick={() => set({ detail: undefined, familySeed: [a.id] })}>
@@ -186,9 +191,20 @@ function Detail({ a }: { a: AppInfo }) {
           同一发布者的软件 ({relatives.length + 1})<ChevronRight />
         </button>
       )}
+      <h4 className="section-heading">备份与迁移</h4>
+      <button className="action-link" onClick={() => beginTransfer([a.id])}>
+        <FolderSync />
+        备份资料与重装保护
+        <ChevronRight />
+      </button>
+      <button className="action-link" onClick={() => beginMove([a.id])}>
+        <HardDrive />
+        同机换盘
+        <ChevronRight />
+      </button>
       {!locked(a) && (
         <>
-          <div className="section-heading">更多处理方式</div>
+          <h4 className="section-heading">更多处理方式</h4>
           <button className="action-link" onClick={() => set({ detail: undefined, ruleSeed: a.id })}>
             <Layers />
             清理规则
@@ -232,7 +248,7 @@ function LookupDialog({ data }: { data: Lookup }) {
   const matches = data.matches.map((m) => ({ app: all.find((a) => a.id === m.id), reason: m.reason }))
   if (data.portable) matches.push({ app: data.portable, reason: '未找到卸载登记，已识别为独立程序候选' })
   return (
-    <Modal title="识别结果" close={close}>
+    <Modal className="inspect-lookup" title="识别结果" close={close}>
       <div className="path-box">
         <FolderSearch size={16} />
         <span className="break">{data.path}</span>
@@ -252,7 +268,7 @@ function LookupDialog({ data }: { data: Lookup }) {
                   <Glyph app={a} />
                   <div className="min-w-0 grow">
                     <strong className="ellipsis">{a.name}</strong>
-                    <div className="muted">{reason}</div>
+                    <div className="muted break">{reason}</div>
                   </div>
                   <ChevronRight size={15} />
                 </button>
@@ -275,6 +291,7 @@ function LookupDialog({ data }: { data: Lookup }) {
   )
 }
 function WindowPicker() {
+  const animate = useMotionEnabled()
   const [active, hold] = useState(false)
   const [target, show] = useState<WindowTarget | null>(null)
   const session = useRef({ pointer: -1, trial: 0, last: 0 })
@@ -297,8 +314,9 @@ function WindowPicker() {
       <motion.button
         className="picker-handle"
         aria-label="拖动准星定位窗口"
-        whileHover={{ scale: 1.06 }}
-        animate={{ scale: active ? 0.92 : 1 }}
+        whileHover={animate && !active ? { scale: 1.06 } : undefined}
+        animate={{ scale: animate && active ? 0.92 : 1 }}
+        transition={animate ? { type: 'spring', stiffness: 510, damping: 23 } : { duration: 0 }}
         onPointerDown={(e) => {
           if (!e.isPrimary || e.button !== 0) return
           e.currentTarget.setPointerCapture(e.pointerId)
@@ -324,7 +342,10 @@ function WindowPicker() {
           if (e.detail === 0) e.currentTarget.closest('.modal')?.querySelector('input')?.focus()
         }}
       >
-        <motion.span animate={{ rotate: active ? 90 : 0 }}>
+        <motion.span
+          animate={{ rotate: animate && active ? 90 : 0 }}
+          transition={{ duration: animate ? 0.18 : 0 }}
+        >
           <Crosshair size={25} />
         </motion.span>
       </motion.button>
@@ -345,6 +366,7 @@ function WindowDialog({ list }: { list: WindowTarget[] }) {
   return (
     <Modal
       title="从运行窗口定位"
+      className="inspect-window"
       subtitle="选择一个窗口，读取它的进程路径并匹配软件"
       close={() => set({ windows: undefined })}
     >
@@ -368,12 +390,20 @@ function WindowDialog({ list }: { list: WindowTarget[] }) {
             <ChevronRight size={15} />
           </button>
         ))}
-        {!items.length && <Empty title="没有符合条件的窗口" />}
+        {!items.length && (
+          <Empty title={query ? '没有符合条件的窗口' : '没有可识别的窗口'}>
+            {query && (
+              <Button variant="outline" onClick={() => input('')}>
+                清除筛选
+              </Button>
+            )}
+          </Empty>
+        )}
       </div>
     </Modal>
   )
 }
-const Rules = lazy(() => import('./Rules').then(({ Rules }) => ({ default: Rules })))
+const Rules = deferredView(async () => (await import('./Rules')).Rules)
 export function InspectDialogs() {
   const rules = useAZ((s) => s.ruleSeed)
   const family = useAZ((s) => s.familySeed)
@@ -382,11 +412,7 @@ export function InspectDialogs() {
     detail = useAZ((s) => s.detail)
   return (
     <AnimatePresence mode="wait">
-      {rules !== undefined && (
-        <Suspense key="rules" fallback={null}>
-          <Rules seed={rules} />
-        </Suspense>
-      )}
+      {rules !== undefined && <Rules key="rules" seed={rules} />}
       {family && <Families key="family" seed={family} />}
       {detail && <Detail key={detail.id} a={detail} />}
       {lookup && <LookupDialog key="lookup" data={lookup} />}

@@ -1,8 +1,21 @@
 import { ServicePanel } from '@/components/TraceService'
-import { useState, useEffect, type ReactNode } from 'react'
+import { selectTheme, useMotionEnabled } from '@/lib/appearance'
+import { useState, useEffect, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { FontBrowser } from '@/components/FontBrowser'
-import { Search, RotateCcw, Minus, Plus, Check, FolderOpen, Keyboard, Monitor, Moon, Sun } from 'lucide-react'
+import {
+  Search,
+  RotateCcw,
+  Minus,
+  Plus,
+  Check,
+  FolderOpen,
+  Keyboard,
+  Monitor,
+  Moon,
+  Sun,
+  Type,
+} from 'lucide-react'
 import {
   Button,
   Header,
@@ -22,8 +35,46 @@ import type { FontOption, Typeface } from '@/lib/types'
 import oflCn from '@/fonts/OFL-975Yuan.txt?raw'
 import { clampSize, choiceName, resetTypography } from '@/lib/typography'
 import oflEn from '@/fonts/OFL-Nunito.txt?raw'
+import './Settings.css'
+
+// Both halves of the system preview show the same window, split along the seam.
+function ThemeWindow({ dark = false }: { dark?: boolean }) {
+  return (
+    <span className="theme-scene" data-dark={dark || undefined}>
+      <span className="theme-window">
+        <span className="theme-rail">
+          <img src={logo} alt="" draggable={false} />
+          <i />
+          <i />
+        </span>
+        <span className="theme-list">
+          <i />
+          <i />
+          <i />
+        </span>
+      </span>
+    </span>
+  )
+}
+
+function moveChoice(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey) return
+  const choices = Array.from(event.currentTarget.querySelectorAll('button'))
+  const current = choices.indexOf(event.target as HTMLButtonElement)
+  if (current < 0) return
+  const next = {
+    ArrowLeft: (current + choices.length - 1) % choices.length,
+    ArrowRight: (current + 1) % choices.length,
+    Home: 0,
+    End: choices.length - 1,
+  }[event.key]
+  if (next === undefined) return
+  event.preventDefault()
+  choices[next].focus()
+}
 
 function FontChoice() {
+  const animate = useMotionEnabled()
   const settings = useAZ((s) => s.settings)
   const face = settings.typeface,
     size = clampSize(settings.fontSize)
@@ -40,6 +91,7 @@ function FontChoice() {
     }
   }, [face, fonts])
   const setSize = (n: number) => prefs({ fontSize: clampSize(n) })
+  const caption = (f: FontOption) => (f === 'system' ? '系统默认' : f === 'round' ? '轻卸圆' : f.name)
   const chooser = (label: string, latin: boolean) => {
     const value = latin ? settings.fontLatin : settings.fontHan
     const values = fonts?.filter((v) => (latin ? v.latin : v.han)) || []
@@ -58,6 +110,7 @@ function FontChoice() {
             id={latin ? 'az-western' : 'az-han'}
             aria-label={label}
             value={selected}
+            title={caption(value)}
             onChange={(e) => choose(e.target.value)}
           >
             <option value="round">轻卸圆</option>
@@ -90,17 +143,19 @@ function FontChoice() {
   const [open, show] = useState(false)
   const [compare, switchPreview] = useState<'current' | 'round'>('current')
   const actual = face !== 'round' && compare === 'current'
-  const caption = (f: FontOption) => (f === 'system' ? '系统默认' : f === 'round' ? '轻卸圆' : f.name)
   const family =
-    face === 'system' ? 'Windows 系统字体' : caption(settings.fontHan) + ' · ' + caption(settings.fontLatin)
+    face === 'system'
+      ? 'Windows 系统字体'
+      : '中文 ' + caption(settings.fontHan) + '　英文与数字 ' + caption(settings.fontLatin)
   const [line, write] = useState('轻卸 · AppZero  软件管理与恢复')
   const [license, setLicense] = useState<'cn' | 'en'>()
   return (
     <>
-      <Preference name="界面字体" hint="默认使用轻卸圆，未收录的字符会沿用系统字体。">
+      <Preference name="界面字体" hint="缺失的字符由系统字体补齐。">
         <div className="row gap-4">
           <button
             className="inline-link"
+            aria-haspopup="dialog"
             onClick={() => {
               switchPreview('current')
               show(true)
@@ -121,7 +176,12 @@ function FontChoice() {
         </div>
       </Preference>
       {face === 'custom' && (
-        <motion.div className="local-type" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>
+        <motion.div
+          className="local-type"
+          initial={animate ? { opacity: 0, y: -5 } : false}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: animate ? 0.16 : 0 }}
+        >
           {chooser('中文字体', false)}
           {chooser('英文与数字', true)}
         </motion.div>
@@ -138,25 +198,29 @@ function FontChoice() {
           }}
         />
       )}
-      <Preference name="界面字号" hint="基础字号可调至 12–18 px。标题、列表与说明文字同步缩放。">
+      <Preference name="界面字号" hint="12–18 px，标题和正文同步缩放。">
         <div className="row type-size">
           <IconButton label="减小字号" disabled={size <= 12} onClick={() => setSize(size - 1)}>
             <Minus size={15} />
           </IconButton>
           <input
+            id="az-type-size"
             type="range"
             aria-label="界面字号"
             min="12"
             max="18"
             step="1"
             value={size}
+            style={{ '--size-progress': ((size - 12) / 6) * 100 + '%' } as CSSProperties}
             onChange={(e) => setSize(e.target.valueAsNumber)}
             aria-valuetext={size + ' 像素'}
           />
           <IconButton label="增大字号" disabled={size >= 18} onClick={() => setSize(size + 1)}>
             <Plus size={15} />
           </IconButton>
-          <output className="num">{size} px</output>
+          <output className="num" htmlFor="az-type-size">
+            {size} px
+          </output>
         </div>
       </Preference>
       <div className="type-example bar">
@@ -171,8 +235,24 @@ function FontChoice() {
       </div>
       {open && (
         <Modal
-          title={license ? '字体授权' : actual ? '当前界面字体' : '轻卸圆 · AppZero Round'}
-          subtitle={license ? 'SIL Open Font License 1.1' : actual ? family : '简体中文与拉丁字母 · 三档字重'}
+          className="type-preview"
+          title={
+            <>
+              <Type size={20} className="brand-text" />
+              {license ? '字体授权' : actual ? '当前界面字体' : '轻卸圆 · AppZero Round'}
+            </>
+          }
+          subtitle={
+            license ? (
+              'SIL Open Font License 1.1'
+            ) : actual ? (
+              <span className="block ellipsis" title={family}>
+                {family}
+              </span>
+            ) : (
+              '简体中文与拉丁字母 · 三档字重'
+            )
+          }
           close={() => {
             show(false)
             setLicense(undefined)
@@ -205,7 +285,9 @@ function FontChoice() {
           }
         >
           {license ? (
-            <pre className="font-notice">{license === 'cn' ? oflCn : oflEn}</pre>
+            <pre className="font-notice" tabIndex={0}>
+              {license === 'cn' ? oflCn : oflEn}
+            </pre>
           ) : (
             <>
               {face !== 'round' && (
@@ -228,7 +310,11 @@ function FontChoice() {
                 onChange={(e) => write(e.target.value)}
                 placeholder="试写一行文字"
               />
-              <div className="type-demo" style={actual ? { fontFamily: 'var(--ui)' } : undefined}>
+              <div
+                key={compare}
+                className="type-demo"
+                style={actual ? { fontFamily: 'var(--ui)' } : undefined}
+              >
                 {(
                   [
                     ['粗体', 700],
@@ -256,7 +342,7 @@ function FontChoice() {
               </div>
               <p className="muted text-xs leading-relaxed">
                 {actual
-                  ? '试写使用当前中英文字体和缩放比例。未安装的字重由系统匹配，缺失的字符将回退。下方授权仅适用于轻卸圆。'
+                  ? '系统会补齐缺失的字重和字符。下方授权仅适用于轻卸圆。'
                   : '基于霞鹜 975 圆体与 Nunito 改制，调整了中英文基线、数字 0 和大写 I。文件路径和版本号中启用带点的 0，以便与 O 区分。'}
               </p>
             </>
@@ -347,6 +433,7 @@ function DesktopIntegration({ files = false }: { files?: boolean }) {
   )
 }
 export default function SettingsPage() {
+  const animate = useMotionEnabled()
   const info = useAZ((s) => s.info),
     s = useAZ((s) => s.settings)
   const [keys, show] = useState(false)
@@ -391,7 +478,7 @@ export default function SettingsPage() {
         title="偏好设置"
         subtitle="外观、软件清单和本地数据"
         actions={
-          <Button variant="outline" onClick={() => show(true)}>
+          <Button variant="outline" aria-haspopup="dialog" onClick={() => show(true)}>
             <Keyboard />
             快捷键
           </Button>
@@ -400,36 +487,37 @@ export default function SettingsPage() {
       <div className="scroll-body settings-scroll">
         <section>
           <h3>外观与交互</h3>
-          <div className="theme-choices">
+          <div className="theme-choices" role="group" aria-label="主题" onKeyDown={moveChoice}>
             {themes.map(([id, name, Icon]) => (
               <motion.button
                 className={cn('theme-card', s.theme === id && 'active')}
                 aria-pressed={s.theme === id}
-                onClick={() => prefs({ theme: id })}
+                onClick={(event) => selectTheme(id, event.currentTarget)}
                 key={id}
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.98 }}
-                transition={spring}
+                whileHover={animate ? { y: -2 } : undefined}
+                whileTap={animate ? { scale: 0.98 } : undefined}
+                transition={animate ? spring : { duration: 0 }}
               >
-                <div className={'theme-sample ' + id}>
-                  <div />
-                  <div>
-                    <i />
-                    <i />
-                    <i />
-                  </div>
-                </div>
+                <span className="theme-preview" aria-hidden="true">
+                  <ThemeWindow dark={id === 'dark'} />
+                  {id === 'system' && <ThemeWindow dark />}
+                </span>
                 <span className="row gap-2">
                   <Icon size={15} />
                   {name}
                   <span className="spacer" />
-                  {s.theme === id && <Check size={16} className="brand-text" />}
+                  {s.theme === id && (
+                    <span className="theme-selected">
+                      <Check size={13} />
+                    </span>
+                  )}
                 </span>
               </motion.button>
             ))}
           </div>
           <Preference name="强调色">
-            <div className="row gap-3">
+            <div className="row accent-options" role="group" aria-label="强调色" onKeyDown={moveChoice}>
+              <span aria-hidden="true">{accents.find(([id]) => id === s.themeAccent)?.[1]}</span>
               {accents.map(([id, label, color]) => (
                 <button
                   key={id}
@@ -441,7 +529,11 @@ export default function SettingsPage() {
                   onClick={() => prefs({ themeAccent: id })}
                 >
                   {s.themeAccent === id && (
-                    <motion.span initial={{ scale: 0.6 }} animate={{ scale: 1 }}>
+                    <motion.span
+                      initial={animate ? { scale: 0.5 } : false}
+                      animate={{ scale: 1 }}
+                      transition={animate ? { ...spring, damping: 18 } : { duration: 0 }}
+                    >
                       <Check size={15} />
                     </motion.span>
                   )}
@@ -450,13 +542,20 @@ export default function SettingsPage() {
             </div>
           </Preference>
           <FontChoice />
-          <Preference name="界面动效" hint="页面切换、弹层和插画动效会尊重系统减弱动态效果设置。">
+          <Preference
+            name="界面动效"
+            hint={
+              s.motion && !animate
+                ? 'Windows 已减少动态效果，仅保留游戏卡片的 3D 等交互。'
+                : '页面切换、弹层和插画动效会尊重系统减弱动态效果设置。'
+            }
+          >
             <Toggle label="界面动效" checked={s.motion} change={(motion) => prefs({ motion })} />
           </Preference>
-          <Preference name="紧凑列表" hint="缩小软件清单行高，查看更多软件。">
+          <Preference name="紧凑列表" hint="减小行距，一屏显示更多软件。">
             <Toggle label="紧凑列表" checked={s.compact} change={(compact) => prefs({ compact })} />
           </Preference>
-          <Preference name="最近安装" hint="包括安装日期在所选天数内的软件和最近检测到的变化。">
+          <Preference name="最近安装" hint="包括所选天数内安装的软件和最近检测到的变化。">
             <select
               aria-label="最近安装范围"
               value={s.recent}
@@ -531,7 +630,16 @@ export default function SettingsPage() {
         </section>
       </div>
       {keys && (
-        <Modal title="快捷键" close={() => show(false)}>
+        <Modal
+          className="settings-keys"
+          title={
+            <>
+              <Keyboard size={20} className="brand-text" />
+              快捷键
+            </>
+          }
+          close={() => show(false)}
+        >
           {shortcuts.map(([name, key]) => (
             <div key={key} className="key-row bar">
               {name}

@@ -2,8 +2,7 @@ import { invoke, isTauri, Channel } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { open } from '@tauri-apps/plugin-dialog'
 import type { RequestParams, Progress } from './types'
-export const native = isTauri()
-export const win = native ? getCurrentWindow() : null
+export const win = isTauri() ? getCurrentWindow() : null
 export const jobId = () => crypto.randomUUID()
 export async function call<T>(
   input: RequestParams,

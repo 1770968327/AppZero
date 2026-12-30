@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Game } from '@/lib/games'
 
 const presses = {
@@ -9,6 +9,7 @@ const presses = {
 }
 
 export const tapSpring = { type: 'spring', stiffness: 680, damping: 32, mass: 0.56 } as const
+export const maxFavoriteMoveMs = 460
 
 export function gamePress(enabled: boolean, type: keyof typeof presses) {
   if (!enabled) return {}
@@ -45,7 +46,7 @@ export function useFavoriteMotion(wall: RefObject<HTMLDivElement | null>, games:
     const animations = running.current
     for (const { tile, x, y, primary } of moves) {
       const distance = Math.hypot(x, y)
-      const duration = Math.min(460, 285 + distance * 0.22)
+      const duration = Math.min(maxFavoriteMoveMs, 285 + distance * 0.22)
       tile.dataset.reordering = primary ? 'favorite' : 'shift'
       const animation = tile.animate(
         [
@@ -74,14 +75,21 @@ export function useFavoriteMotion(wall: RefObject<HTMLDivElement | null>, games:
     }
   }, [games, enabled, wall])
 
-  return (id: string) => {
-    if (!enabled || !wall.current) return
-    // Snapshot the *current* on-screen positions, including unfinished moves,
-    // so a second click can reverse the direction without snapping.
-    const boxes = new Map<HTMLElement, DOMRect>()
-    for (const tile of wall.current.querySelectorAll<HTMLElement>('.game-tile')) {
-      boxes.set(tile, tile.getBoundingClientRect())
-    }
-    pending.current = { id, boxes }
-  }
+  return useCallback(
+    (id: string) => {
+      if (!enabled || !wall.current) return
+      // Snapshot the *current* on-screen positions, including unfinished moves,
+      // so a second click can reverse the direction without snapping.
+      const boxes = new Map<HTMLElement, DOMRect>()
+      // Pinning shifts neighbors by one place. The same preload margin that
+      // surrounds the shelf covers those neighbors without measuring the library.
+      for (const tile of wall.current.querySelectorAll<HTMLElement>(
+        '.game-tile:is([data-near], .is-selected)',
+      )) {
+        boxes.set(tile, tile.getBoundingClientRect())
+      }
+      pending.current = { id, boxes }
+    },
+    [enabled, wall],
+  )
 }

@@ -1,4 +1,12 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { motion } from 'motion/react'
 import {
   ArrowLeft,
@@ -39,6 +47,7 @@ import {
   SearchField,
   Tabs,
   VirtualList,
+  easing,
   spring,
 } from '@/components/common'
 import { GameTransfer, omissions } from '@/components/GameTransfer'
@@ -48,6 +57,7 @@ import { RestoreLog } from '@/components/RestoreLog'
 import { DataBrowser, FileNotes, NoteLines } from '@/components/TransferData'
 import { ask, bump, copyText, fail, get, go, reveal, run, safe, set, toast, useAZ } from '@/lib/state'
 import { pick } from '@/lib/api'
+import { useMotionEnabled } from '@/lib/appearance'
 import { bytes, cn, dateTime, kindText, sum } from '@/lib/utils'
 import type { Outcome } from '@/lib/types'
 import {
@@ -92,6 +102,8 @@ async function browse(kind: 'folder' | 'any', onPick: (p: string) => void) {
   }
 }
 function Illustration() {
+  const animated = useMotionEnabled()
+  const route = 'M62 65 C102 10 157 -4 167 70'
   return (
     <svg className="azt-art" viewBox="0 0 224 134" fill="none" aria-hidden="true">
       <defs>
@@ -104,7 +116,7 @@ function Illustration() {
           <stop offset="1" stopColor="#eaf0ff" />
         </linearGradient>
       </defs>
-      <ellipse cx="110" cy="113" rx="95" ry="14" fill="var(--action)" opacity=".12" />
+      <ellipse cx="110" cy="113" rx="95" ry="14" fill="var(--action)" opacity=".13" />
       <g transform="translate(9 28) rotate(-7 48 40)">
         <rect x="4" y="4" width="94" height="69" rx="11" fill="url(#azt-b)" />
         <rect x="10" y="10" width="82" height="55" rx="6" fill="url(#azt-f)" />
@@ -112,26 +124,49 @@ function Illustration() {
         <path d="M27 27q0-4 4-4h13l6 5h21q4 0 4 4v17q0 4-4 4H31q-4 0-4-4Z" fill="#ffc36d" />
         <rect x="27" y="32" width="48" height="21" rx="4" fill="#ffd894" />
       </g>
-      <motion.path
-        d="M72 53 C115 6 165 5 170 67"
+      <path
+        d={route}
         stroke="var(--brand)"
-        strokeWidth="2.5"
+        strokeWidth="2"
         strokeLinecap="round"
-        strokeDasharray="3 6"
-        initial={{ pathLength: 0 }}
-        animate={{ pathLength: 1 }}
-        transition={{ duration: 0.65 }}
+        strokeDasharray="2 5"
+        opacity=".68"
       />
+      {animated && (
+        <path
+          className="azt-signal"
+          d={route}
+          pathLength="100"
+          stroke="var(--aqua)"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeDasharray="7 100"
+          strokeDashoffset="7"
+        />
+      )}
       <motion.g
-        initial={{ y: 12, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ ...spring, delay: 0.15 }}
+        initial={animated ? { x: -48, y: 36, rotate: -20, scale: 0.55, opacity: 0 } : false}
+        animate={{ x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }}
+        transition={animated ? { ...spring, damping: 27, delay: 0.06 } : { duration: 0 }}
       >
-        <g transform="translate(106 6) rotate(10 17 25)">
-          <rect width="36" height="45" rx="6" fill="url(#azt-f)" stroke="var(--shade)" />
-          <path d="M9 15h18M9 22h12M9 29h15" stroke="var(--shade)" strokeWidth="3" strokeLinecap="round" />
+        <g transform="translate(106 9)">
+          <rect className="azt-sheet rear" width="36" height="45" rx="6" fill="var(--shade)" />
+          <rect
+            className="azt-sheet middle"
+            width="36"
+            height="45"
+            rx="6"
+            fill="var(--tint)"
+            stroke="var(--shade)"
+          />
+          <g className="azt-sheet front">
+            <rect width="36" height="45" rx="6" fill="url(#azt-f)" stroke="var(--shade)" />
+            <path d="M9 15h18M9 22h12M9 29h15" stroke="var(--shade)" strokeWidth="3" strokeLinecap="round" />
+          </g>
         </g>
-        <g transform="translate(129 59)">
+      </motion.g>
+      <g transform="translate(129 59)">
+        <g className="azt-drive">
           <rect width="76" height="58" rx="13" fill="var(--action)" />
           <path d="M0 14Q0 0 14 0H62Q76 0 76 14V37Q76 44 69 44H7Q0 44 0 37Z" fill="url(#azt-b)" />
           <path d="M23 22v-5a8 8 0 0 1 16 0v5" stroke="#fff" strokeWidth="3" />
@@ -139,14 +174,16 @@ function Illustration() {
           <circle cx="61" cy="51" r="2.4" fill="#85f0cc" />
           <path d="M10 51h20" stroke="white" strokeWidth="2.4" strokeLinecap="round" />
         </g>
-      </motion.g>
+      </g>
     </svg>
   )
 }
 function Summary({ left, children }: { left: ReactNode; children: ReactNode }) {
   return (
     <div className="azt-foot">
-      <div className="azt-total">{left}</div>
+      <div className="azt-total" role="status">
+        {left}
+      </div>
       {children}
     </div>
   )
@@ -259,7 +296,7 @@ function Choose({
           }
         />
         <span>当前 {rows.length} 款</span>
-        <button className="inline-link" onClick={() => limit(!only)}>
+        <button className="inline-link" aria-pressed={only} onClick={() => limit(!only)}>
           {only ? '显示全部软件' : '只看已选'}
         </button>
         <div className="spacer" />
@@ -280,7 +317,11 @@ function Choose({
                 onCheckedChange={() => select(toggleSet(selected, [a.id]))}
               />
               <Glyph app={a} size={31} />
-              <button className="azt-text" onClick={() => select(toggleSet(selected, [a.id]))}>
+              <button
+                className="azt-text"
+                aria-pressed={selected.has(a.id)}
+                onClick={() => select(toggleSet(selected, [a.id]))}
+              >
                 <strong className="ellipsis">{a.name}</strong>
                 <span className="ellipsis">
                   {move
@@ -324,7 +365,7 @@ function Choose({
           {folders.map(({ name, path, reason }) => {
             const present = paths.some((v) => v.toLowerCase() === path.toLowerCase())
             return (
-              <div key={name} className="azt-row">
+              <div key={name} className={cn('azt-row azt-personal', marked.has(path) && 'is-picked')}>
                 <Checkbox
                   aria-label={'加入' + name}
                   disabled={!!reason || present}
@@ -388,6 +429,8 @@ function Choose({
 }
 
 export default function Transfer() {
+  const animated = useMotionEnabled()
+  const panel = useRef<HTMLDivElement>(null)
   const seed = useRef(get().transferSeed)
   const externalFile = useAZ((s) => s.transferFile)
   const [step, stage] = useState<Step>('start'),
@@ -659,7 +702,7 @@ export default function Transfer() {
   const selectedCount = apps.size + paths.length
   const fileTotals = (
     <span>
-      已选 <b>{selected.size}</b> 项 · {totals}
+      已选 <b key={selected.size}>{selected.size}</b> 项 · {totals}
     </span>
   )
   const title =
@@ -672,6 +715,23 @@ export default function Transfer() {
         : purposeText[purpose] + '  /  ' + stepText[step]
   const stepNo =
     step === 'choose' ? 1 : step === 'files' ? 2 : step === 'secure' ? 3 : step === 'written' ? 4 : 0
+  const previous = useRef(step)
+  const returning =
+    step === 'start' ||
+    (step === 'choose' && previous.current === 'files') ||
+    (step === 'files' && (previous.current === 'secure' || previous.current === 'written')) ||
+    (step === 'review' && previous.current === 'result')
+  useLayoutEffect(() => {
+    if (previous.current === step) return
+    previous.current = step
+    // On replacing a step, resume Tab inside the new panel. A portal owns its own focus.
+    if (
+      document.activeElement === document.body &&
+      !document.querySelector('[role="dialog"], [role="alertdialog"]')
+    ) {
+      panel.current?.focus({ preventScroll: true })
+    }
+  }, [step])
   return (
     <>
       <Header
@@ -695,9 +755,24 @@ export default function Transfer() {
             ) : (
               <>
                 {!!stepNo && (
-                  <div aria-label={'第 ' + stepNo + ' 步，共 4 步'} className="azt-steps">
+                  <div
+                    role="progressbar"
+                    aria-label="备份步骤"
+                    aria-valuemin={1}
+                    aria-valuemax={4}
+                    aria-valuenow={stepNo}
+                    aria-valuetext={'第 ' + stepNo + ' 步，共 4 步 · ' + stepText[step]}
+                    className="azt-steps"
+                  >
+                    <span aria-hidden="true">
+                      <b key={stepNo}>{stepNo}</b> / 4
+                    </span>
                     {[1, 2, 3, 4].map((n) => (
-                      <i key={n} className={n <= stepNo ? 'active' : ''} />
+                      <i
+                        key={n}
+                        className={n <= stepNo ? 'active' : ''}
+                        data-current={n === stepNo || undefined}
+                      />
                     ))}
                   </div>
                 )}
@@ -725,14 +800,39 @@ export default function Transfer() {
       />
       <motion.div
         key={step}
+        ref={panel}
         className="azt"
-        initial={{ opacity: 0, x: 7 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.18 }}
+        role="region"
+        aria-label={title}
+        tabIndex={-1}
+        initial={
+          animated && previous.current !== step
+            ? { opacity: 0.45, x: returning ? -14 : 14, scale: 0.994 }
+            : false
+        }
+        animate={{ opacity: 1, x: 0, scale: 1 }}
+        transition={{ duration: animated ? 0.23 : 0, ease: easing }}
       >
         {step === 'start' && (
           <>
-            <div className="azt-tabs">
+            <div
+              className="azt-tabs"
+              onKeyDown={(event) => {
+                if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+                const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button'))
+                const i = tabs.indexOf(event.target as HTMLButtonElement)
+                if (i < 0) return
+                const target = {
+                  ArrowLeft: (i + tabs.length - 1) % tabs.length,
+                  ArrowRight: (i + 1) % tabs.length,
+                  Home: 0,
+                  End: tabs.length - 1,
+                }[event.key]
+                if (target === undefined) return
+                event.preventDefault()
+                tabs[target].focus()
+              }}
+            >
               <Tabs<Tab>
                 value={tab}
                 options={[
@@ -886,7 +986,7 @@ export default function Transfer() {
             <Summary
               left={
                 <span>
-                  已选 <b>{apps.size}</b> 款软件 · {paths.length} 个额外位置
+                  已选 <b key={apps.size}>{apps.size}</b> 款软件 · {paths.length} 个额外位置
                 </span>
               }
             >
@@ -1006,7 +1106,7 @@ export default function Transfer() {
                   </>
                 )}
                 {(local || folder) && (
-                  <div className="azt-disk">
+                  <div className="azt-disk" role="status" aria-busy={!space && !diskFailed}>
                     <div className="row gap-2">
                       <HardDrive size={17} />
                       <strong>

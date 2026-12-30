@@ -1,12 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
-import { motion } from 'motion/react'
 import { Tooltip } from 'radix-ui'
 import {
   Archive,
   ArrowDown,
   ArrowUp,
   CheckSquare,
-  Clapperboard,
   Copy,
   Ellipsis,
   EyeOff,
@@ -54,7 +52,7 @@ import { call, pick } from '@/lib/api'
 import { showSearch, startSearch, useVideoSearch } from '@/lib/videoSearch'
 import { SearchBar } from '@/components/VideoSearch'
 import { ask, bump, copyText, fail, get, reveal, run, safe, toast, useAZ } from '@/lib/state'
-import { bytes, cn, dateTime, matches, sum } from '@/lib/utils'
+import { bytes, cn, dateTime, matches, searchTerms, sum } from '@/lib/utils'
 import { libraryFocus } from './Library'
 import {
   duration,
@@ -98,7 +96,20 @@ const compactPath = (v: Clip) => {
 }
 const selectedIds = (list: Clip[]) => list.map((v) => v.id)
 const previewCache = new Map<string, string>()
+// Wait for one of the three decoder slots instead of polling per visible row.
+// Full-size hovers and details get the next slot before the scrolling list.
+const waiting = new Set<() => void>()
+const previews = new Set<() => void>()
 let requests = 0
+function drainThumbs() {
+  while (requests < 3) {
+    const queue = previews.size ? previews : waiting
+    const next = queue.values().next().value
+    if (!next) return
+    queue.delete(next)
+    next()
+  }
+}
 function Thumb({
   v,
   privateMode,
@@ -110,43 +121,55 @@ function Thumb({
   large?: boolean
   encoder: string
 }) {
-  const key = String(large) + v.id + encoder
-  const [img, setImg] = useState('')
+  const key = [large, v.id, v.modified, v.size, encoder].join(':')
+  const [loaded, setLoaded] = useState<{ key: string; src: string }>()
+  const allowed = !privateMode && !v.warning
+  const img = allowed && (loaded?.key === key ? loaded.src : previewCache.get(key))
   useEffect(() => {
-    setImg('')
-    if (privateMode || v.warning) return
+    if (!allowed) return
+    const cached = previewCache.get(key)
+    if (cached !== undefined) {
+      setLoaded({ key, src: cached })
+      return
+    }
     let alive = true
-    const queue = () => {
-      if (!alive) return
-      const cached = previewCache.get(key)
-      if (cached != null) {
-        setImg(cached)
-        return
-      }
-      if (requests >= 3) {
-        timer = window.setTimeout(queue, 110)
+    const queue = large ? previews : waiting
+    const decode = () => {
+      const recent = previewCache.get(key)
+      if (recent !== undefined) {
+        setLoaded({ key, src: recent })
         return
       }
       requests++
       call<string | null>({ op: 'videoThumb', id: v.id, flag: large })
         .then((s) => {
           if (!alive) return
-          if (previewCache.size > 110) previewCache.delete(previewCache.keys().next().value!)
+          if (previewCache.size >= 110) previewCache.delete(previewCache.keys().next().value!)
           previewCache.set(key, s || '')
-          setImg(s || '')
+          setLoaded({ key, src: s || '' })
         })
         .catch(() => {})
-        .finally(() => requests--)
+        .finally(() => {
+          requests--
+          drainThumbs()
+        })
     }
-    let timer = window.setTimeout(queue, 50)
+    const timer = window.setTimeout(
+      () => {
+        queue.add(decode)
+        drainThumbs()
+      },
+      large ? 0 : 50,
+    )
     return () => {
       alive = false
+      queue.delete(decode)
       clearTimeout(timer)
     }
-  }, [key, v.id, v.warning, privateMode, large])
+  }, [key, v.id, allowed, large])
   const mark = (
     <span className={cn('vm-thumb', large && 'big', 'v-' + v.kind)}>
-      {privateMode ? <EyeOff /> : img ? <img alt="" src={img} /> : <FileVideo2 />}
+      {privateMode ? <EyeOff /> : img ? <img alt="" decoding="async" src={img} /> : <FileVideo2 />}
       {!large && !privateMode && img && <Play className="vm-play" />}
     </span>
   )
@@ -163,6 +186,40 @@ function Thumb({
         </Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>
+  )
+}
+
+function VideoUsage({ items }: { items: Clip[] }) {
+  const usage = new Map<string, { count: number; size: number }>()
+  let total = 0
+  for (const clip of items) {
+    const row = usage.get(clip.kind) ?? { count: 0, size: 0 }
+    row.count++
+    row.size += clip.size
+    total += clip.size
+    usage.set(clip.kind, row)
+  }
+  if (!items.length) return <p>暂无可统计的视频</p>
+  return (
+    <div className="vm-usage">
+      <div className="vm-line">
+        <b>全部视频 · {items.length.toLocaleString('zh-CN')} 个</b>
+        <strong>{bytes(total)}</strong>
+      </div>
+      {Array.from(usage, ([kind, row]) => (
+        <div key={kind} className={'v-' + kind}>
+          <div className="vm-line">
+            <span>
+              {kinds[kind]} · {row.count.toLocaleString('zh-CN')} 个
+            </span>
+            <span>{bytes(row.size)}</span>
+          </div>
+          <div className="vm-track" aria-hidden="true">
+            <i style={{ width: (total ? (row.size / total) * 100 : 0) + '%' }} />
+          </div>
+        </div>
+      ))}
+    </div>
   )
 }
 // Render a bounded number of paths even for a drive-sized batch.
@@ -269,14 +326,14 @@ export default function Videos() {
     update(v)
     setError(false)
   }
-  const list = useMemo(() => {
-    const rows = (data?.catalog.items || []).filter(
+  const items = data?.catalog.items
+  const ordered = useMemo(() => {
+    const rows = (items || []).filter(
       (v) =>
         (tab === 'all' ||
           tab === v.kind ||
           (tab === 'social' && !!sources[v.kind] && !['qq', 'wechat'].includes(v.kind))) &&
-        matchFilter(v, filter) &&
-        matches(q, v.path, v.account, v.tags, kinds[v.kind], v.format),
+        matchFilter(v, filter),
     )
     return rows.sort((a, b) => {
       if (filter === 'duplicate' || filter === 'similar') {
@@ -288,8 +345,15 @@ export default function Videos() {
       const d = by === 'kind' || by === 'name' ? compare.compare(a[by], b[by]) : a[by] - b[by]
       return (down ? -d : d) || a.path.localeCompare(b.path)
     })
-  }, [data, tab, q, filter, sort])
-  const selected = list.filter((v) => chosen.has(v.id))
+  }, [items, tab, filter, sort])
+  const list = useMemo(() => {
+    const terms = searchTerms(q)
+    return terms.length
+      ? ordered.filter((v) => matches(terms, v.path, v.account, v.tags, kinds[v.kind], v.format))
+      : ordered
+  }, [ordered, q])
+  const selected = useMemo(() => (chosen.size ? list.filter((v) => chosen.has(v.id)) : []), [list, chosen])
+  const total = useMemo(() => sum(list, (v) => v.size), [list])
   const table = useRef<HTMLDivElement>(null)
   const resetKey = [q, tab, sort.by, sort.down, filter].join('/')
   const previousRows = useRef({ list, resetKey })
@@ -543,7 +607,6 @@ export default function Videos() {
   ]
   const play = (v: Clip) => safe({ op: 'videoPlay', id: v.id })
   const thumbProps = { privateMode: cfg.privacy, encoder: data.encoder }
-  const total = sum(list, (v) => v.size)
   const analyzed = ['duplicate', 'similar', 'broken'].includes(filter)
   const filterHint =
     filter === 'duplicate'
@@ -555,9 +618,13 @@ export default function Videos() {
             ? '包含解码失败或超时的视频。'
             : '已检查封装和轨道。可在隐私与组件中启用完整解码。'
           : ''
-  const batchList = selected.length
-    ? selected
-    : list.filter((v) => cfg.rules.kinds.includes(v.kind) && !v.archived && !v.warning)
+  const archive = () =>
+    prepare(
+      'archive',
+      selected.length
+        ? selected
+        : list.filter((v) => cfg.rules.kinds.includes(v.kind) && !v.archived && !v.warning),
+    )
   return (
     <>
       <Header
@@ -618,10 +685,7 @@ export default function Videos() {
                 </Button>
               </Menu>
             )}
-            <Button
-              onClick={() => prepare('archive', batchList)}
-              disabled={scanning || (batch && !selected.length)}
-            >
+            <Button onClick={archive} disabled={scanning || (batch && !selected.length)}>
               <Archive />
               {batch ? '收纳所选' : '收纳预览'}
             </Button>
@@ -698,9 +762,10 @@ export default function Videos() {
         </div>
       </div>
       {filter !== 'none' && (
-        <div className="vm-filter">
+        <div className="vm-filter" key={filter}>
           <button
             className="inline-link"
+            title="清除当前筛选"
             onClick={() => {
               show('none')
               clear()
@@ -754,15 +819,18 @@ export default function Videos() {
           />
         ) : !cat.time ? (
           <div className="vm-start">
-            <div className="vm-art">
+            <div className="vm-art" aria-hidden="true">
               <i />
               <i />
               <i>
-                <Clapperboard />
+                <Play fill="currentColor" />
               </i>
             </div>
             <h2>把散落在各处的视频放到一起看</h2>
-            <p>从微信、QQ、下载和视频文件夹开始。扫描只建立列表，不移动原文件。</p>
+            <p>
+              <span>从微信、QQ、下载和视频文件夹开始。</span>
+              <span>扫描只建立列表，不移动原文件。</span>
+            </p>
             <div className="row gap-2">
               <Button onClick={() => scan('quick')}>
                 <ScanSearch />
@@ -847,6 +915,7 @@ export default function Videos() {
                   <button
                     className={cn('vm-star', v.favorite && 'fav')}
                     disabled={scanning}
+                    aria-pressed={v.favorite}
                     aria-label={(v.favorite ? '取消收藏 ' : '收藏 ') + v.name}
                     title={v.favorite ? '取消收藏' : '收藏'}
                     onClick={(e) => {
@@ -863,11 +932,7 @@ export default function Videos() {
         )}
       </div>
       {batch ? (
-        <motion.div
-          className="batch-bar vm-batch"
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
+        <div className="batch-bar vm-batch">
           <span>
             已选 <b>{selected.length}</b> 项 · {bytes(sum(selected, (v) => v.size))}
           </span>
@@ -885,7 +950,7 @@ export default function Videos() {
             <Copy />
             复制到
           </Button>
-        </motion.div>
+        </div>
       ) : (
         <div className="table-foot vm-foot">
           <button
@@ -1120,17 +1185,7 @@ export default function Videos() {
       {panel === 'space' && (
         <Modal title="视频占用" subtitle="按索引中的视频文件大小统计，收纳目录不重复扫描" close={close}>
           <div className="vm-fields">
-            {Object.entries(kinds).map(([k, label]) => {
-              const l = cat.items.filter((v) => v.kind === k)
-              return l.length ? (
-                <div className="vm-line" key={k}>
-                  <b>
-                    {label} · {l.length} 个
-                  </b>
-                  <span>{bytes(sum(l, (v) => v.size))}</span>
-                </div>
-              ) : null
-            })}
+            <VideoUsage items={cat.items} />
             <Button
               variant="outline"
               onClick={() => {

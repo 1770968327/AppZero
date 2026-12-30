@@ -78,11 +78,16 @@ export function NoteLines({ notes }: { notes: string[] }) {
           )}
         </div>
       )}
-      <ol key={current + '-' + q} className="azt-notes">
+      <ol key={current} className="azt-notes" start={current * 40 + 1}>
         {rows.slice(current * 40, current * 40 + 40).map((line, i) => (
           <li key={i}>{line}</li>
         ))}
       </ol>
+      {q && !rows.length && (
+        <p role="status" className="azt-no-notes">
+          没有符合条件的说明
+        </p>
+      )}
     </>
   )
 }
@@ -91,7 +96,7 @@ export function FileNotes({ skipped, notes }: { skipped: number; notes: string[]
   if (!skipped) return null
   return (
     <>
-      <button className="azt-omitted" onClick={() => show(true)}>
+      <button className="azt-omitted" aria-haspopup="dialog" onClick={() => show(true)}>
         <Info size={15} />
         已跳过 {skipped}
       </button>
@@ -225,6 +230,7 @@ export function DataBrowser({
   function fileDetail(f: DataRow, t?: Destination) {
     return (
       <Modal
+        className="azt-file-modal"
         title={baseName(f.relative)}
         subtitle={title(f) + ' · ' + f.kind + ' · ' + bytes(f.size)}
         close={() => show(undefined)}
@@ -299,7 +305,7 @@ export function DataBrowser({
           ].map(
             ([k, v]) =>
               v && (
-                <div key={k}>
+                <div key={k} className={k === '原位置' || k === '目标' ? 'azt-location' : undefined}>
                   <dt>{k}</dt>
                   <dd>{v}</dd>
                   <IconButton label={'复制' + k} onClick={() => copyText(v)}>
@@ -371,7 +377,7 @@ export function DataBrowser({
             筛选外已选 {selected.size - picked}
           </button>
         )}
-        <button className="inline-link" onClick={() => list(true)}>
+        <button className="inline-link" aria-haspopup="dialog" onClick={() => list(true)}>
           <ListChecks size={16} />
           {review ? '匹配与路径' : '软件清单'}
           {pending ? ' · 待装 ' + pending : ''}
@@ -410,7 +416,7 @@ export function DataBrowser({
                   aria-label={'选择 ' + f.relative}
                   onCheckedChange={() => select(toggleSet(selected, [f.id]))}
                 />
-                <button className="azt-text" onClick={() => show(f)}>
+                <button className="azt-text" aria-haspopup="dialog" onClick={() => show(f)}>
                   <span className="row gap-2">
                     <strong className="ellipsis" title={f.relative}>
                       {baseName(f.relative)}
@@ -436,7 +442,7 @@ export function DataBrowser({
                   )}
                 </button>
                 {t && (
-                  <button title={t.note} onClick={() => show(f)}>
+                  <button title={t.note} aria-haspopup="dialog" onClick={() => show(f)}>
                     <Pill tone={t.state === 'new' ? 'good' : t.state === 'same' ? '' : 'warn'}>
                       {states[t.state]}
                     </Pill>

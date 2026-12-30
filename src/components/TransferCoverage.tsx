@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
+import { motion } from 'motion/react'
 import { ClipboardList, FileDown } from 'lucide-react'
-import { Button, IconButton, Modal, Note, Pill, SearchField, VirtualList } from './common'
+import { Button, Empty, IconButton, Modal, Note, Pill, SearchField, VirtualList, easing } from './common'
+import { useMotionEnabled } from '@/lib/appearance'
 import { pick } from '@/lib/api'
 import { ask, fail, reveal, run } from '@/lib/state'
 import { bytes } from '@/lib/utils'
@@ -15,6 +17,7 @@ export function Coverage({
   selected: Set<string>
   failed?: string[]
 }) {
+  const animated = useMotionEnabled()
   const [open, show] = useState(false),
     [term, query] = useState('')
   const data = useMemo(() => {
@@ -45,11 +48,20 @@ export function Coverage({
   )
   return (
     <>
-      <button className="azt-coverage" onClick={() => show(true)}>
+      <button className="azt-coverage" aria-haspopup="dialog" onClick={() => show(true)}>
         <ClipboardList size={16} />
         <span>
           含资料 {data.length - count} 个来源 · 仅清单 {count} 个
         </span>
+        {data.length > 0 && (
+          <span className="azt-coverage-rail" aria-hidden="true">
+            <motion.i
+              initial={animated ? { scaleX: 0 } : false}
+              animate={{ scaleX: (data.length - count) / data.length }}
+              transition={{ duration: animated ? 0.38 : 0, ease: easing }}
+            />
+          </span>
+        )}
         <span>逐项核对</span>
       </button>
       {open && (
@@ -65,30 +77,40 @@ export function Coverage({
               {failed ? '未备份项目需要另行补备。' : '返回资料页可更改选择。'}
             </Note>
             <SearchField value={term} onChange={query} placeholder="搜索软件或输入“仅清单”" />
-            <VirtualList
-              height={66}
-              items={visible}
-              itemKey={(a) => a.id}
-              reset={term}
-              render={(r) => (
-                <div className="azt-row">
-                  <div className="azt-text">
-                    <strong className="ellipsis">{r.name}</strong>
-                    <span className="ellipsis">
-                      {r.total
-                        ? '已识别 ' + r.total + ' 项 · 未选 ' + (r.total - r.chosen - r.missing) + ' 项'
-                        : '未识别到支持的资料'}
-                    </span>
+            {visible.length ? (
+              <VirtualList
+                height={66}
+                items={visible}
+                itemKey={(a) => a.id}
+                reset={term}
+                render={(r) => (
+                  <div className="azt-row">
+                    <div className="azt-text">
+                      <strong className="ellipsis">{r.name}</strong>
+                      <span className="ellipsis">
+                        {r.total
+                          ? '已识别 ' + r.total + ' 项 · 未选 ' + (r.total - r.chosen - r.missing) + ' 项'
+                          : '未识别到支持的资料'}
+                      </span>
+                    </div>
+                    {!!r.missing && <Pill tone="warn">未备份 {r.missing}</Pill>}
+                    <Pill tone={r.chosen ? 'good' : 'warn'}>
+                      {r.chosen
+                        ? (failed ? '已验证 ' : '已选 ') + r.chosen + ' 项 · ' + bytes(r.size)
+                        : '仅清单'}
+                    </Pill>
                   </div>
-                  {!!r.missing && <Pill tone="warn">未备份 {r.missing}</Pill>}
-                  <Pill tone={r.chosen ? 'good' : 'warn'}>
-                    {r.chosen
-                      ? (failed ? '已验证 ' : '已选 ') + r.chosen + ' 项 · ' + bytes(r.size)
-                      : '仅清单'}
-                  </Pill>
-                </div>
-              )}
-            />
+                )}
+              />
+            ) : (
+              <Empty title="没有符合条件的来源">
+                {term && (
+                  <Button variant="outline" size="sm" onClick={() => query('')}>
+                    显示全部来源
+                  </Button>
+                )}
+              </Empty>
+            )}
           </div>
         </Modal>
       )}

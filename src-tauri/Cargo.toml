@@ -5,7 +5,7 @@ resolver="3"
 
 [package]
 name = "appzero"
-version = "0.11.3"
+version = "0.11.5"
 description = "AppZero 轻卸 · 软件管理与安全清理"
 authors = ["AppZero"]
 license-file = "../LICENSE"

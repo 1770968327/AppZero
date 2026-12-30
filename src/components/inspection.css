@@ -1,0 +1,396 @@
+.modal-holder.at-side:has(> .inspect-drawer) {
+  padding: 0;
+}
+.modal.drawer.inspect-drawer {
+  width: min(95vw, max(438px, calc(390px * var(--az-scale))));
+}
+.inspect-drawer .detail-brand {
+  padding-block: 3px 12px;
+}
+.inspect-drawer .detail-brand .app-glyph {
+  align-self: flex-start;
+}
+.inspect-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.23fr;
+  margin-top: 6px;
+  border-radius: 12px;
+  background: linear-gradient(115deg, var(--faint), var(--light));
+  padding: 13px 0;
+  font-size: calc(13px * var(--az-scale));
+}
+.inspect-summary > div {
+  min-width: 0;
+  padding-inline: 12px;
+}
+.inspect-summary > div + div {
+  border-inline-start: 1px solid var(--line);
+}
+.inspect-summary dt {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.inspect-summary dd {
+  margin-top: 3px;
+  font-weight: 600;
+}
+.inspect-drawer .details {
+  border-top: 0;
+  margin-top: 4px;
+}
+.inspect-drawer .details:empty {
+  display: none;
+}
+.inspect-drawer .details dt {
+  width: 4.2em;
+}
+.inspect-drawer .details .icon-btn {
+  width: 27px;
+  height: 27px;
+  margin-top: 0;
+  align-self: flex-start;
+}
+.inspect-drawer .details > div:focus-within dt,
+.inspect-drawer .details > div:hover dt,
+.inspect-drawer .details > div:hover .icon-btn,
+.inspect-drawer .action-link:is(:hover, :focus-visible) svg {
+  color: var(--brand);
+}
+.inspect-drawer .section-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-block: 14px 5px;
+}
+.inspect-drawer .section-heading::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--light-line);
+}
+.inspect-window .searchbox {
+  position: sticky;
+  inset-block-start: 4px;
+  z-index: 1;
+  box-shadow: 0 0 0 5px var(--surface);
+}
+.inspect-window .modal-body {
+  scroll-padding-top: 48px;
+}
+.inspect-window .result-link,
+.inspect-lookup .result-link {
+  border-bottom: 1px solid var(--light-line);
+}
+.inspect-lookup .path-box,
+.registry-view .path-box {
+  color: var(--body);
+}
+.inspect-lookup .path-box svg {
+  color: var(--brand);
+}
+.registry-view .path-box {
+  align-items: flex-start;
+}
+.registry-view .tool-row.is-picked {
+  background: var(--faint);
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+.registry-view .tool-row.is-picked strong {
+  color: var(--brand);
+}
+.registry-view .tool-row:focus-visible {
+  outline-offset: -2px;
+}
+.registry-view .registry-focus {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: var(--light);
+  scrollbar-gutter: stable;
+}
+.registry-view .registry-focus p {
+  white-space: pre-wrap;
+}
+.registry-view .modal-body .vlist {
+  min-height: calc(57px * var(--az-scale));
+  border-block: 1px solid var(--line);
+}
+.modal.plan-modal .plan-intro {
+  padding-bottom: 4px;
+  margin: 0;
+}
+.plan-intro .inline-link {
+  white-space: nowrap;
+}
+.plan-modal .plan-item {
+  padding-inline: 9px 4px;
+}
+.plan-modal .plan-item:is(:hover, :focus-within) {
+  background: var(--hover);
+}
+.plan-modal .plan-item.checked {
+  background: var(--faint);
+  box-shadow: inset 3px 0 var(--brand);
+}
+.plan-modal .plan-item.checked :is(strong, .item-size b, .row svg) {
+  color: var(--brand);
+}
+.plan-modal .plan-item > button.grow:focus-visible {
+  border-radius: 6px;
+}
+.plan-modal .plan-item .item-size {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.plan-modal :is(.ai-answer, .confirm-list, .plan-warnings):focus-visible,
+.registry-view .registry-focus:focus-visible {
+  outline-offset: -2px;
+}
+.plan-modal .ai-answer {
+  overflow: auto;
+  max-height: min(26vh, 190px);
+}
+.plan-review-list {
+  margin: 10px 0;
+}
+.plan-review-list .bar {
+  font-size: var(--text-xs);
+  margin-bottom: 6px;
+}
+.plan-review-list select {
+  color: var(--body);
+  padding: 3px 7px;
+  background: var(--surface);
+  border: 1px solid var(--strong-line);
+  border-radius: 8px;
+}
+.plan-review-list .confirm-list {
+  margin: 0;
+  padding: 7px 12px;
+  color: var(--body);
+}
+.plan-review-list .confirm-list:focus-visible {
+  outline-offset: -2px;
+}
+.plan-review-list .confirm-list > div + div {
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+  margin-top: 4px;
+}
+.plan-review-list .bar + .confirm-list {
+  max-height: clamp(84px, 19vh, 170px);
+}
+.plan-modal .plan-total strong {
+  font-variant-numeric: tabular-nums;
+}
+.plan-modal .plan-actions .inline-link.warn-text {
+  color: var(--warn);
+}
+.plan-modal .plan-tabs .tab-list button {
+  padding-inline: 9px;
+}
+.plan-modal .plan-actions {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.plan-modal .plan-actions .inline-link:disabled {
+  text-decoration: none;
+}
+.plan-modal .modal-body > .empty {
+  padding-block: 10px;
+}
+.queue-modal .queue-item[aria-current] {
+  background: var(--faint);
+  margin-inline: -7px;
+  padding-inline: 10px;
+  border-radius: 10px;
+}
+.queue-modal .queue-item[aria-current] strong {
+  color: var(--brand);
+}
+.queue-modal .queue-item svg,
+.outcome-view .queue-item > :is(svg, small) {
+  flex: none;
+}
+.outcome-view .outcome-total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  font-weight: 550;
+}
+.outcome-total span,
+.outcome-list small {
+  white-space: nowrap;
+}
+.outcome-view .queue-item[data-issue] p {
+  color: var(--warn);
+}
+.outcome-view .outcome-tools {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 6px 0 10px;
+  margin-top: 6px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.outcome-view .outcome-tools + .outcome-list {
+  margin-top: 0;
+}
+.outcome-view .outcome-tools .searchbox {
+  min-width: 180px;
+}
+.outcome-view .modal-foot {
+  flex-wrap: wrap;
+}
+.outcome-view .modal-title > svg {
+  width: 1.18em;
+  height: 1.18em;
+}
+.evidence-view .kv-list > div {
+  grid-template-columns: 4.7em minmax(0, 1fr);
+}
+.evidence-view .kv-list > div[data-reason] {
+  color: var(--ink);
+  font-weight: 550;
+}
+.evidence-view .kv-list > div[data-reason] > small {
+  color: var(--brand);
+}
+.evidence-view .kv-list > div[data-protected] {
+  color: var(--warn);
+}
+.process-view .process-row .bar > span {
+  min-width: 0;
+}
+.process-view .process-row:last-child {
+  border-bottom: none;
+}
+@media (max-height: 630px) {
+  .modal-holder:has(> .plan-modal) {
+    padding-block: 8px;
+  }
+  .modal.plan-modal .modal-head {
+    padding-block: 8px 6px;
+  }
+  .modal.plan-modal .modal-foot {
+    padding-block: 7px;
+  }
+  .modal.plan-modal .plan-intro {
+    padding-bottom: 5px;
+    gap: 10px;
+  }
+  .modal.plan-modal .ev-preview {
+    padding: 5px 10px;
+    margin-block: 1px 6px;
+  }
+  .modal.plan-modal .note {
+    padding: 5px 10px;
+    line-height: 1.52;
+  }
+  .modal.plan-modal .folder-bar {
+    padding: 6px 9px;
+  }
+  .modal.plan-modal .plan-tabs {
+    padding-block: 6px;
+  }
+  .modal.plan-modal .plan-items {
+    min-height: calc(84px * var(--az-scale));
+  }
+  .modal.plan-modal .plan-actions {
+    padding-block: 5px;
+  }
+  .modal.plan-modal .modal-body > .empty {
+    min-height: min-content;
+    padding: 6px 10px;
+    gap: 5px;
+  }
+  .modal.plan-modal .empty .empty-icon {
+    display: none;
+  }
+  .modal.plan-modal .empty p {
+    margin: 0;
+  }
+}
+@media (max-height: 580px) {
+  .modal:is(.inspect-drawer, .registry-view, .evidence-view, .process-view, .queue-modal, .outcome-view)
+    .modal-head {
+    padding-block: 10px 8px;
+  }
+  .modal:is(.inspect-drawer, .registry-view, .evidence-view, .process-view, .queue-modal, .outcome-view)
+    .modal-foot {
+    padding-block: 9px;
+  }
+  .registry-view .modal-body .bar {
+    margin-block: 7px;
+  }
+  .registry-view .modal-body .registry-focus {
+    padding-block: 7px;
+    margin-top: 6px;
+  }
+  .registry-view .modal-body .path-box {
+    padding-block: 7px;
+  }
+  .evidence-view .kv-list > div {
+    padding-block: 7px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.motion-off) .inspect-summary > div {
+    animation: text-settle 210ms var(--ease-out) backwards;
+  }
+  :root:not(.motion-off) .inspect-summary > div:nth-child(2) {
+    animation-delay: 35ms;
+  }
+  :root:not(.motion-off) .inspect-summary > div:nth-child(3) {
+    animation-delay: 70ms;
+  }
+  :root:not(.motion-off)
+    :is(.inspect-drawer .action-link, .inspect-lookup .result-link, .inspect-window .result-link)
+    > svg:last-child {
+    transition: translate 190ms var(--ease-out);
+  }
+  :root:not(.motion-off)
+    :is(.inspect-drawer .action-link, .inspect-lookup .result-link, .inspect-window .result-link):is(
+      :hover,
+      :focus-visible
+    )
+    > svg:last-child {
+    translate: 3px;
+  }
+  :root:not(.motion-off) .registry-view .registry-focus {
+    animation: text-settle 125ms var(--ease-out);
+  }
+  :root:not(.motion-off) .outcome-view .modal-title .good-text {
+    animation: az-review-complete 320ms var(--ease-bounce);
+  }
+  :root:not(.motion-off)
+    :is(
+      .outcome-view .outcome-list,
+      .plan-modal .confirm-list,
+      .plan-modal .ai-answer,
+      .process-view .process-list
+    ) {
+    animation: text-settle 150ms var(--ease-out);
+  }
+  :root:not(.motion-off) .plan-modal .plan-item {
+    transition:
+      box-shadow 160ms var(--ease-out),
+      background 120ms;
+  }
+  :root:not(.motion-off) .plan-modal .avatar-stack .app-glyph:not(:first-child) {
+    animation: az-app-fan 235ms var(--ease-out) backwards;
+  }
+  :root:not(.motion-off) .plan-modal .avatar-stack .app-glyph:nth-child(3) {
+    animation-delay: 35ms;
+  }
+}
+@keyframes az-app-fan {
+  from {
+    opacity: 0.2;
+    translate: -12px 0;
+  }
+}
+@keyframes az-review-complete {
+  from {
+    scale: 0.72;
+  }
+}

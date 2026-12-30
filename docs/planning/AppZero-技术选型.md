@@ -11,7 +11,7 @@
 | 设计 | [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | 设计阶段确定层级、密度、主题、键盘操作和可访问性，在开发阶段检查实现 |
 | 控件 | [shadcn/ui + Tailwind CSS 4](https://ui.shadcn.com/docs/tailwind-v4) + Lucide | 按需引入对话框、菜单、勾选框和图标，用统一的颜色与间距变量定制 |
 | 动效 | [Motion for React](https://github.com/motiondivision/motion)，使用 `motion/react` | 拖入反馈、详情展开、预演与恢复状态切换 |
-| 大表格 | TanStack Table + [TanStack Virtual](https://tanstack.com/virtual/latest/docs/introduction) | 排序、筛选、批量选择，只渲染可见行与少量邻近行 |
+| 大表格 | 稳定排序 + [TanStack Virtual](https://tanstack.com/virtual/latest/docs/introduction) | 排序、筛选、批量选择，只渲染可见行与少量邻近行 |
 | 本地核心 | Rust stable，MSVC 工具链 + [windows-rs](https://learn.microsoft.com/en-us/windows/dev-environment/rust/rust-for-windows) | 通过 Win32 和 WinRT 读取软件清单、文件身份、注册表、应用包和系统组件 |
 | 任务通信 | Tauri Commands + [Channels](https://v2.tauri.app/develop/calling-frontend/) | 前端发起和取消任务，后端分批返回结果与进度 |
 | 数据 | SQLite + [rusqlite](https://docs.rs/crate/rusqlite/latest) 的 bundled 功能，Serde + TOML | 本地索引、关联证据、操作历史和恢复清单，按版本解析 ME3 配置 |

@@ -75,7 +75,7 @@ impl Db {
         self.conn()?.execute("DELETE FROM entry WHERE bucket=?1 AND id=?2", params![bucket, id])?;
         Ok(())
     }
-    pub fn refresh_art(&self)->Result<()> {
+    pub fn refresh_art(&self) -> Result<()> {
         self.conn()?.execute("DELETE FROM entry WHERE bucket='game-cache' AND id GLOB 'local-*'", [])?;
         Ok(())
     }
@@ -83,20 +83,27 @@ impl Db {
     pub fn cache_art<T: Serialize>(&self, id: &str, item: &T) -> Result<()> {
         let conn = self.conn()?;
         Self::insert(&conn, "game-cache", id, item)?;
-        conn.execute("DELETE FROM entry WHERE rowid IN (
+        conn.execute(
+            "DELETE FROM entry WHERE rowid IN (
             SELECT rowid FROM (SELECT rowid, SUM(length(data)) OVER (ORDER BY ts DESC,rowid DESC) AS used,
             ROW_NUMBER() OVER (ORDER BY ts DESC,rowid DESC) AS n FROM entry WHERE bucket='game-cache')
-            WHERE used > 201326592 OR n > 2048)", [])?;
+            WHERE used > 201326592 OR n > 2048)",
+            [],
+        )?;
         Ok(())
     }
+    fn bytes(c: &Connection, bucket: &str, id: &str) -> Result<Option<Vec<u8>>> {
+        let mut query = c.prepare_cached("SELECT data FROM entry WHERE bucket=?1 AND id=?2")?;
+        Ok(query.query_row(params![bucket, id], |r| r.get(0)).optional()?)
+    }
     fn read<T: DeserializeOwned>(c: &Connection, bucket: &str, id: &str) -> Result<Option<T>> {
-        let raw: Option<Vec<u8>> = c
-            .query_row("SELECT data FROM entry WHERE bucket=?1 AND id=?2", params![bucket, id], |r| r.get(0))
-            .optional()?;
-        raw.map(|v| decode(&v)).transpose()
+        Self::bytes(c, bucket, id)?.as_deref().map(decode).transpose()
     }
     pub fn get<T: DeserializeOwned>(&self, bucket: &str, id: &str) -> Result<Option<T>> {
-        Self::read(&*self.conn()?, bucket, id)
+        // Release the connection before decoding large covers and snapshots.
+        // Transactional reads above keep their original lock until commit.
+        let raw = Self::bytes(&*self.conn()?, bucket, id)?;
+        raw.as_deref().map(decode).transpose()
     }
     pub fn take<T: DeserializeOwned>(&self, bucket: &str, id: &str) -> Result<Option<T>> {
         let mut conn = self.conn()?;
@@ -178,7 +185,8 @@ impl Db {
         let tx = c.transaction()?;
         let previous: Option<Vec<App>> = Self::read(&tx, "snapshot", kind)?;
         let mut recent: HashMap<String, (String, i64)> = Self::read(&tx, "recent", kind)?.unwrap_or_default();
-        recent.retain(|_, (_, when)| now() - *when < 90 * 24 * 3600 * 1000);
+        let timestamp = now();
+        recent.retain(|_, (_, when)| timestamp - *when < 90 * 24 * 3600 * 1000);
         let current: BTreeMap<String, &App> = apps.iter().map(|a| (a.stable(), a)).collect();
         let prev_scan: Option<(i64, HashMap<String, String>)> = Self::read(&tx, "trail_volumes", kind)?;
         let mut volumes = HashMap::<String, String>::new();
@@ -264,12 +272,15 @@ impl Db {
         }
         Self::insert(&tx, "snapshot", kind, &apps)?;
         Self::insert(&tx, "recent", kind, &recent)?;
+        let has_traces: bool =
+            tx.query_row("SELECT EXISTS(SELECT 1 FROM entry WHERE bucket='traced')", [], |r| r.get(0))?;
         for a in apps {
-            if let Some((tag, ts)) = recent.get(&a.stable()) {
+            let stable = a.stable();
+            if let Some((tag, ts)) = recent.get(&stable) {
                 a.changed = tag.clone();
                 a.changed_at = *ts
             }
-            a.traced = Self::read::<String>(&tx, "traced", &digest(a.stable()))?.is_some();
+            a.traced = has_traces && Self::read::<String>(&tx, "traced", &digest(stable))?.is_some();
         }
         tx.commit()?;
         Ok(())

@@ -40,8 +40,11 @@ function Invoke-ReinstallButton([string]$Name,[switch]$Prefix){
         $control.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     } elseif ($available -contains 'TogglePatternIdentifiers.Pattern') {
         $control.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
+    } elseif ($available -contains 'ExpandCollapsePatternIdentifiers.Pattern') {
+        # WebView2 may expose an aria-haspopup trigger as an expandable button.
+        $control.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
     } else {
-        throw "Unavailable action for $Name"
+        throw "Unavailable action for $Name ($($available -join ', '))"
     }
     Start-Sleep -Milliseconds 345
 }

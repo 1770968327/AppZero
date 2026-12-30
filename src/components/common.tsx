@@ -3,19 +3,13 @@ import {
   type CSSProperties,
   type ComponentProps,
   type RefObject,
+  memo,
   useEffect,
   useId,
   useLayoutEffect,
   useRef,
 } from 'react'
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-  animate,
-  useMotionValue,
-  useTransform,
-} from 'motion/react'
+import { AnimatePresence, motion, useIsPresent, animate, useMotionValue, useTransform } from 'motion/react'
 import { Dialog, DropdownMenu as DD, Tooltip, Switch } from 'radix-ui'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { clampSize } from '@/lib/typography'
@@ -23,13 +17,11 @@ import {
   AlertCircle,
   CheckCircle2,
   ChevronDown,
-  CircleHelp,
   Download,
   FileCode2,
   FileSpreadsheet,
   FileText,
   Info,
-  LoaderCircle,
   Search,
   SearchX,
   ShieldCheck,
@@ -48,7 +40,9 @@ import {
 import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { cn, initials } from '@/lib/utils'
-import { useAZ, set, report, resolveAsk, wantIcon } from '@/lib/state'
+import { useAZ, get, set, report, resolveAsk, wantIcon } from '@/lib/state'
+import { useMotionEnabled } from '@/lib/appearance'
+import { LiquidMark } from './Activity'
 import { cancel } from '@/lib/api'
 import type { AppInfo } from '@/lib/types'
 import logo from '../assets/appzero.svg'
@@ -79,13 +73,6 @@ export function IconButton({
     </Tooltip.Root>
   )
 }
-export function Tip({ text }: { text: string }) {
-  return (
-    <IconButton className="small info-tip" label={text}>
-      <CircleHelp size={15} />
-    </IconButton>
-  )
-}
 export function Glyph({ app, size = 36 }: { app: AppInfo; size?: number }) {
   const src = useAZ((s) => s.images[app.id])
   useEffect(() => wantIcon(app.id), [app.id])
@@ -107,12 +94,15 @@ export function Glyph({ app, size = 36 }: { app: AppInfo; size?: number }) {
 export function Count({ value }: { value: number }) {
   const n = useMotionValue(0),
     display = useTransform(n, (v) => Math.round(v).toLocaleString('zh-CN'))
-  const reduced = useReducedMotion(),
-    enabled = useAZ((s) => s.settings.motion)
+  const enabled = useMotionEnabled()
   useEffect(() => {
-    const controls = animate(n, value, { duration: reduced || !enabled ? 0 : 0.58, ease: easing })
+    if (!enabled) {
+      n.set(value)
+      return
+    }
+    const controls = animate(n, value, { duration: 0.44, ease: easing })
     return () => controls.stop()
-  }, [value, n, enabled, reduced])
+  }, [value, n, enabled])
   return <motion.span className="num">{display}</motion.span>
 }
 export function SearchField({
@@ -212,6 +202,28 @@ export function Header({
 export type MenuItem =
   | { label: string; icon?: LucideIcon; run: () => void; danger?: boolean; disabled?: boolean; hint?: string }
   | '-'
+type MenuSource = MenuItem[] | (() => MenuItem[])
+// Create actions and icons only for the open portal, never for every closed
+// overflow button that enters a scrolling list.
+function MenuItems({ items, select }: { items: MenuSource; select: (run: () => void) => void }) {
+  const entries = typeof items === 'function' ? items() : items
+  return entries.map((it, i) =>
+    it === '-' ? (
+      <DD.Separator key={i} className="sep" />
+    ) : (
+      <DD.Item
+        className={cn('menu-item', it.danger && 'danger-text')}
+        key={i}
+        disabled={it.disabled}
+        onSelect={() => select(it.run)}
+      >
+        {it.icon && <it.icon size={16} />}
+        <span>{it.label}</span>
+        {it.hint && <kbd>{it.hint}</kbd>}
+      </DD.Item>
+    ),
+  )
+}
 export function Menu({
   children,
   items,
@@ -219,10 +231,16 @@ export function Menu({
   side = 'bottom',
 }: {
   children: ReactNode
-  items: MenuItem[]
+  items: MenuSource
   align?: 'start' | 'end'
   side?: 'bottom' | 'right' | 'top'
 }) {
+  // A portal lives outside the outgoing inert page. Retire it at once, including
+  // an action deferred by one frame to let Radix restore trigger focus.
+  const present = useIsPresent()
+  const actionFrame = useRef(0)
+  useLayoutEffect(() => () => cancelAnimationFrame(actionFrame.current), [present])
+  if (!present) return children
   return (
     <DD.Root modal={false}>
       <DD.Trigger asChild>{children}</DD.Trigger>
@@ -237,22 +255,15 @@ export function Menu({
             if (document.querySelector('[role=dialog]')) e.preventDefault()
           }}
         >
-          {items.map((it, i) =>
-            it === '-' ? (
-              <DD.Separator key={i} className="sep" />
-            ) : (
-              <DD.Item
-                className={cn('menu-item', it.danger && 'danger-text')}
-                key={i}
-                disabled={it.disabled}
-                onSelect={() => requestAnimationFrame(() => it.run())}
-              >
-                {it.icon && <it.icon size={16} />}
-                <span>{it.label}</span>
-                {it.hint && <kbd>{it.hint}</kbd>}
-              </DD.Item>
-            ),
-          )}
+          <MenuItems
+            items={items}
+            select={(run) => {
+              const page = get().page
+              actionFrame.current = requestAnimationFrame(() => {
+                if (get().page === page) run()
+              })
+            }}
+          />
         </DD.Content>
       </DD.Portal>
     </DD.Root>
@@ -309,12 +320,19 @@ export function Tabs<T extends string>({
   cursorId?: string
 }) {
   const id = useId()
+  const animated = useMotionEnabled()
   return (
     <motion.div className={cn('tabs', mini && 'mini')} role="group" aria-label="分类" layoutScroll>
       <div className="tab-list">
         {options.map(([v, label, count]) => (
           <button key={v} aria-pressed={value === v} onClick={() => change(v)}>
-            {value === v && <motion.i layoutId={'cursor' + (cursorId ?? id)} aria-hidden="true" />}
+            {value === v && (
+              <motion.i
+                layoutId={animated ? 'cursor' + (cursorId ?? id) : undefined}
+                transition={{ layout: { type: 'spring', stiffness: 565, damping: 35, mass: 0.7 } }}
+                aria-hidden="true"
+              />
+            )}
             <span>{label}</span>
             {count != null && <small>{count}</small>}
           </button>
@@ -366,13 +384,14 @@ export function Empty({
   hint?: string
   children?: ReactNode
 }) {
+  const animated = useMotionEnabled()
   return (
     <div className="empty">
       <motion.div
         className="empty-icon"
-        initial={{ scale: 0.82, y: 5 }}
+        initial={animated ? { scale: 0.85, y: 6 } : false}
         animate={{ scale: 1, y: 0 }}
-        transition={spring}
+        transition={animated ? { ...spring, damping: 23 } : { duration: 0 }}
       >
         <Icon size={27} />
       </motion.div>
@@ -384,8 +403,8 @@ export function Empty({
 }
 export function Loading({ text = '读取中…' }: { text?: string }) {
   return (
-    <div className="loading">
-      <LoaderCircle size={20} className="spin" />
+    <div className="loading" role="status">
+      <LiquidMark />
       {text}
     </div>
   )
@@ -407,6 +426,37 @@ export function Note({
     </div>
   )
 }
+function ListRow<T>({
+  item,
+  index,
+  top,
+  height,
+  render,
+}: {
+  item: T
+  index: number
+  top: number
+  height: number
+  render: (item: T, index: number) => ReactNode
+}) {
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        width: '100%',
+        height,
+        transform: `translateY(${top}px)`,
+      }}
+    >
+      {render(item, index)}
+    </div>
+  )
+}
+// Scroll events change the window of rows, not the controls in overlapping rows.
+const VisibleRow = memo(ListRow) as typeof ListRow
+
 export function VirtualList<T>({
   items,
   itemKey,
@@ -425,62 +475,89 @@ export function VirtualList<T>({
   const ref = useRef<HTMLDivElement>(null)
   const size = useAZ((s) => clampSize(s.settings.fontSize))
   height = Math.ceil(height * (1 + Math.max(0, size - 14) * 0.058))
+  // All rows here have a fixed height. Cache their measurements by index
+  // and keep item identity on the React element, where focus/state matter.
   const v = useVirtualizer({
     count: items.length,
     getScrollElement: () => ref.current,
     estimateSize: () => height,
     overscan: 6,
-    getItemKey: (n) => itemKey(items[n]),
   })
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (ref.current) ref.current.scrollTop = 0
   }, [reset])
-  useEffect(() => {
-    v.measure()
-  }, [height])
+  const measuredHeight = useRef(height)
+  useLayoutEffect(() => {
+    if (measuredHeight.current !== height) {
+      measuredHeight.current = height
+      v.measure()
+    }
+  }, [height, v])
   return (
     <div className={cn('vlist', className)} ref={ref}>
       <div style={{ height: v.getTotalSize(), position: 'relative' }}>
         {v.getVirtualItems().map((row) => (
-          <div
-            key={row.key}
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: row.size,
-              transform: `translateY(${row.start}px)`,
-            }}
-          >
-            {render(items[row.index], row.index)}
-          </div>
+          <VisibleRow
+            key={itemKey(items[row.index])}
+            item={items[row.index]}
+            index={row.index}
+            top={row.start}
+            height={row.size}
+            render={render}
+          />
         ))}
       </div>
     </div>
   )
 }
-// Radix portals hide the previous screen. Park keyboard focus before that
-// happens and restore it only if the original trigger still owns the screen.
-export function useReturnFocus(open: boolean) {
-  const previous = useRef<HTMLElement | null>(null)
+// A preview can replace its parent, or just cover it. Remember the chain of
+// triggers so closing it returns to the nearest one that still owns the UI.
+const dialogTriggers = new WeakMap<HTMLElement, HTMLElement[]>()
+const dialogSelector = '[role=dialog],[role=alertdialog]'
+let taskOrigin: HTMLElement[] | undefined
+
+export function useReturnFocus(open: boolean, isTask = false) {
+  const previous = useRef<HTMLElement[]>([])
   useLayoutEffect(() => {
     if (!open) return
     const el = document.activeElement
-    if (el instanceof HTMLElement && el !== document.body) {
-      previous.current = el
-      el.blur()
-    } else previous.current = null
-  }, [open])
-  return (event: Event) => {
-    event.preventDefault()
-    const el = previous.current
-    if (!el?.isConnected || el.closest('[aria-hidden=true],[inert]') || el.matches(':disabled')) return
-    const active = document.activeElement
-    if (active && active !== document.body && active !== el) return
-    const dialog = Array.from(document.querySelectorAll('[role=dialog],[role=alertdialog]')).at(-1)
-    if (!dialog || dialog.contains(el)) el.focus({ preventScroll: true })
+    const direct = el instanceof HTMLElement && el !== document.body ? el : null
+    const parent = direct?.closest<HTMLElement>(dialogSelector)
+    const chain = parent ? dialogTriggers.get(parent) : undefined
+    previous.current =
+      direct && !direct.closest('.busy-scrim')
+        ? [direct, ...(chain ?? []).filter((item) => item.isConnected)]
+        : [...(taskOrigin ?? [])]
+    direct?.blur()
+    if (!isTask) return
+    // A task and its result may swap portals before Radix restores focus.
+    const origin = previous.current
+    taskOrigin = origin
+    return () => {
+      requestAnimationFrame(() => {
+        if (taskOrigin === origin) taskOrigin = undefined
+      })
+    }
+  }, [open, isTask])
+  const onOpenAutoFocus = (event: Event) => {
+    if (event.currentTarget instanceof HTMLElement) dialogTriggers.set(event.currentTarget, previous.current)
   }
+  const onCloseAutoFocus = (event: Event) => {
+    event.preventDefault()
+    const dialog = Array.from(document.querySelectorAll(dialogSelector)).at(-1)
+    const active = document.activeElement
+    if (active && active !== document.body && active !== dialog) return
+    const target = previous.current.find(
+      (el) =>
+        el.isConnected &&
+        !el.closest('[aria-hidden=true],[inert]') &&
+        !el.matches(':disabled') &&
+        (!dialog || dialog.contains(el)) &&
+        el.getClientRects().length > 0,
+    )
+    target?.focus({ preventScroll: true })
+  }
+  return { onOpenAutoFocus, onCloseAutoFocus }
 }
 
 export function Modal({
@@ -504,8 +581,8 @@ export function Modal({
   className?: string
   staticView?: boolean
 }) {
-  const systemReduced = useReducedMotion()
-  const reduce = !useAZ((s) => s.settings.motion) || systemReduced
+  const reduce = !useMotionEnabled()
+  const present = useIsPresent()
   const giveBack = useReturnFocus(true)
   return (
     <Dialog.Root
@@ -528,8 +605,9 @@ export function Modal({
           <Dialog.Content
             asChild
             aria-describedby={undefined}
-            onCloseAutoFocus={giveBack}
+            onCloseAutoFocus={giveBack.onCloseAutoFocus}
             onOpenAutoFocus={(e) => {
+              giveBack.onOpenAutoFocus(e)
               e.preventDefault()
               const el = e.currentTarget as HTMLElement
               el.focus({ preventScroll: true })
@@ -548,8 +626,9 @@ export function Modal({
           >
             <motion.div
               className={cn('modal', wide && 'wide', side && 'drawer', className)}
-              transition={reduce ? { duration: 0 } : spring}
-              initial={side ? { x: 80, opacity: 0 } : { y: 16, scale: 0.975, opacity: 0 }}
+              inert={!present}
+              transition={reduce ? { duration: 0 } : { ...spring, opacity: { duration: 0.16, ease: easing } }}
+              initial={reduce ? false : side ? { x: 76, opacity: 0 } : { y: 15, scale: 0.965, opacity: 0 }}
               animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
               exit={{
                 ...(side ? { x: 70 } : { y: 9, scale: 0.985 }),
@@ -586,12 +665,61 @@ export function Modal({
   )
 }
 
+function Notice({ text, error, id }: { text: string; error: boolean; id: string }) {
+  const present = useIsPresent()
+  const animated = useMotionEnabled()
+  const dissolve = animated && !present && !error
+  return (
+    <motion.div
+      role={present ? (error ? 'alert' : 'status') : undefined}
+      inert={!present}
+      layout={animated ? 'size' : false}
+      className={cn('toast', error && 'error-toast')}
+      data-dissolve={dissolve || undefined}
+      initial={animated ? { opacity: 0, y: -8, scale: 0.85 } : false}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{
+        opacity: 0,
+        transition: { duration: animated ? (error ? 0.13 : 0.34) : 0, ease: [0.8, 0, 1, 0.2] },
+      }}
+      transition={animated ? { ...spring, damping: 28, opacity: { duration: 0.14 } } : { duration: 0 }}
+    >
+      <div className="notice-content">
+        {error ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
+        <span key={id}>{text}</span>
+        <button aria-label="关闭通知" onClick={() => set({ toast: undefined })}>
+          <X size={14} />
+        </button>
+      </div>
+      {dissolve && (
+        <div className="notice-particles" aria-hidden>
+          {Array.from({ length: 18 }, (_, i) => (
+            <i
+              key={i}
+              style={
+                {
+                  left: ((i + 0.5) * 100) / 18 + '%',
+                  top: 26 + ((i * 19) % 52) + '%',
+                  '--drift': ((i * 17) % 21) - 10 + 'px',
+                  '--rise': -16 - ((i * 23) % 27) + 'px',
+                  animationDelay: i * 6 + 'ms',
+                } as CSSProperties
+              }
+            />
+          ))}
+        </div>
+      )}
+    </motion.div>
+  )
+}
+
 export function Overlays() {
+  const animated = useMotionEnabled()
   const busy = useAZ((s) => s.busy),
     ask = useAZ((s) => s.confirm),
     toast = useAZ((s) => s.toast)
   const afterAsk = useReturnFocus(!!ask)
-  const afterTask = useReturnFocus(!!busy)
+  const afterTask = useReturnFocus(!!busy, true)
   return (
     <>
       <AlertDialog
@@ -601,7 +729,7 @@ export function Overlays() {
         }}
       >
         {ask && (
-          <AlertDialogContent className="confirmation" onCloseAutoFocus={afterAsk}>
+          <AlertDialogContent className="confirmation" {...afterAsk}>
             <AlertDialogTitle className="row gap-2">
               {ask.danger ? (
                 <AlertCircle size={21} className="danger-text" />
@@ -631,7 +759,7 @@ export function Overlays() {
             <Dialog.Content
               asChild
               aria-describedby={undefined}
-              onCloseAutoFocus={afterTask}
+              {...afterTask}
               onEscapeKeyDown={(e) => e.preventDefault()}
               onInteractOutside={(e) => e.preventDefault()}
             >
@@ -639,16 +767,16 @@ export function Overlays() {
                 key="busy"
                 aria-label={busy.title}
                 className="busy-scrim"
-                initial={{ opacity: 0 }}
+                initial={animated ? { opacity: 0 } : false}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.14, delay: 0.12 }}
+                transition={animated ? { duration: 0.13, delay: 0.09 } : { duration: 0 }}
               >
                 <motion.div
                   className="busy-box"
-                  initial={{ scale: 0.94 }}
-                  animate={{ scale: 1 }}
-                  transition={spring}
+                  initial={animated ? { scale: 0.93, y: 8 } : false}
+                  animate={{ scale: 1, y: 0 }}
+                  transition={animated ? { ...spring, delay: 0.07 } : { duration: 0 }}
                 >
                   <div className="row gap-3">
                     <div className="spinner-mark">
@@ -669,12 +797,20 @@ export function Overlays() {
                       </small>
                     )}
                   </div>
-                  <div className="progress-rail">
+                  <div
+                    className="progress-rail"
+                    role="progressbar"
+                    aria-label={busy.title}
+                    aria-valuenow={
+                      busy.total > 0 ? Math.round(Math.min(1, busy.done / busy.total) * 100) : undefined
+                    }
+                  >
                     <motion.div
                       className={busy.total ? '' : 'indeterminate'}
-                      animate={{
-                        width: busy.total ? Math.min(100, (busy.done / busy.total) * 100) + '%' : '32%',
-                      }}
+                      style={{ width: busy.total ? '100%' : '32%', originX: 0 }}
+                      initial={false}
+                      animate={{ scaleX: busy.total ? Math.min(1, busy.done / busy.total) : 1 }}
+                      transition={{ duration: animated ? 0.18 : 0, ease: easing }}
                     />
                   </div>
                   {busy.cancelable && (
@@ -697,23 +833,7 @@ export function Overlays() {
         </Dialog.Root>
       )}
       <AnimatePresence>
-        {toast && (
-          <motion.div
-            role="status"
-            key={toast.key}
-            className={cn('toast', toast.error && 'error-toast')}
-            initial={{ opacity: 0, y: 25, scale: 0.93 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10 }}
-            transition={spring}
-          >
-            {toast.error ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
-            <span>{toast.text}</span>
-            <button aria-label="关闭通知" onClick={() => set({ toast: undefined })}>
-              <X size={14} />
-            </button>
-          </motion.div>
-        )}
+        {toast && <Notice text={toast.text} error={toast.error} id={toast.key} />}
       </AnimatePresence>
     </>
   )

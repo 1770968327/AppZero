@@ -126,6 +126,69 @@ await scenario(
       const cover = document.querySelector('.game-tile .game-picture[data-loaded]')
       return cover && getComputedStyle(cover).opacity === '1'
     })
+    // Use screen coordinates: locator.click() follows a moving element and
+    // would mask a star that slips out from under a stationary pointer.
+    const tile = grid.locator('.game-tile').filter({ has: one })
+    const star = tile.locator('.game-star')
+    const corner = async () => {
+      const box = await tile.boundingBox()
+      return { x: box.x + box.width, y: box.y }
+    }
+    const checkHitArea = async () => {
+      const misses = await star.evaluate((el) => {
+        const { right, top } = el.closest('.game-tile').getBoundingClientRect()
+        const misses = []
+        for (const dx of [3, 9, 22, 35, 41]) {
+          for (const dy of [3, 9, 21, 32, 41]) {
+            if (document.elementFromPoint(right - dx, top + dy)?.closest('.game-star') !== el)
+              misses.push([dx, dy])
+          }
+        }
+        return misses
+      })
+      assert.deepEqual(misses, [], 'The cover intercepted the star hit area')
+    }
+    const initial = await corner()
+    const edits = () => ops.filter((op) => op === 'gameEdit').length
+    const before = edits()
+    await star.focus()
+    await checkHitArea()
+    await p.mouse.move(initial.x - 22, initial.y + 21)
+    await checkHitArea()
+    await wait(360)
+    await checkHitArea()
+    // Dragging off the control cancels without activating the cover below.
+    await p.mouse.down()
+    await p.mouse.move(initial.x - 78, initial.y + 95)
+    await p.mouse.up()
+    assert.equal(await drawer.count(), 0)
+    assert.equal(edits(), before)
+    await p.mouse.move(initial.x - 34, initial.y + 32)
+    await p.mouse.down()
+    await p.mouse.move(initial.x - 40, initial.y + 39)
+    await p.mouse.up()
+    await btn('取消收藏 Game 3').waitFor()
+    // Pinning moves the card. A repeated click on the vacated spot must
+    // neither open a passing cover nor toggle its replacement.
+    await wait(100)
+    await p.mouse.click(initial.x - 40, initial.y + 39)
+    await p.locator('.game-tile[data-reordering]').first().waitFor({ state: 'detached' })
+    assert.equal(await drawer.count(), 0)
+    assert.equal(edits(), before + 1)
+    const pinned = await corner()
+    await p.mouse.move(pinned.x - 22, pinned.y + 21)
+    await wait(320)
+    await checkHitArea()
+    await p.mouse.click(pinned.x - 4, pinned.y + 4)
+    await btn('收藏 Game 3').waitFor()
+    await p.locator('.game-tile[data-reordering]').first().waitFor({ state: 'detached' })
+    assert.equal(await drawer.count(), 0)
+    assert.equal(edits(), before + 2)
+    await btn('收藏 Game 1').press('Space')
+    await btn('取消收藏 Game 1').press('Enter')
+    await btn('收藏 Game 1').waitFor()
+    assert.equal(await drawer.count(), 0)
+    assert.equal(edits(), before + 4)
     await one.hover()
     await wait(380)
     await trace()
@@ -158,12 +221,16 @@ await scenario(
     await drawer.waitFor({ state: 'detached' })
     assert.equal(await p.locator('.game-tile[data-reordering],.scrim').count(), 0)
     await click('切换深色')
+    await p.locator('html.dark').waitFor()
+    await p.locator('html[data-app-mirror]').waitFor({ state: 'detached' })
     await grid.evaluate((el) => el.scrollTo(0, el.scrollHeight))
-    await wait(430)
+    const last = btn('查看游戏 Game 20')
+    await last.locator('.game-picture[data-loaded]').waitFor()
     const scrolled = await grid.evaluate((el) => el.scrollTop)
     assert(scrolled > 0)
-    const last = btn('查看游戏 Game 20')
-    await last.click()
+    // Clicking an already visible poster must not auto-scroll it into view.
+    const box = await last.boundingBox()
+    await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
     await settled()
     await click('编辑名称', drawer)
     await p.getByLabel('游戏显示名').fill('cancelled')
@@ -182,6 +249,50 @@ await scenario(
     await settled()
     await click('关闭', drawer)
     await drawer.waitFor({ state: 'detached' })
+    if (!off && !reduced && !small) {
+      // Extend the fixture in memory. Keep the same artwork, but distinct
+      // identities, with no need to create hundreds of folders on disk.
+      await navigate('软件管理')
+      await grid.waitFor({ state: 'detached' })
+      await p.evaluate(() => {
+        const send = window.sendToLab
+        let example
+        window.fixtureReads = 0
+        window.sendToLab = async (input) => {
+          if (input.op === 'gameList') {
+            const data = await send(input)
+            example = data.games[0]
+            data.games = Array.from({ length: 400 }, (_, i) => ({
+              ...example,
+              title: 'Shelf ' + (i + 1),
+              id: 'shelf-' + i,
+            }))
+            return data
+          }
+          if (input.op === 'gameArt' && input.id.startsWith('shelf-')) {
+            window.fixtureReads++
+            return send({ ...input, id: example.id })
+          }
+          return send(input)
+        }
+      })
+      await navigate('游戏与 MOD')
+      await grid.locator('.game-tile:first-child .game-picture[data-loaded]').waitFor()
+      assert.equal(await grid.locator('.game-tile').count(), 400)
+      assert((await grid.locator('.game-tile .game-rim').count()) < 60)
+      assert((await p.evaluate(() => window.fixtureReads)) < 60)
+      const bottom = grid.locator('.game-tile:last-child')
+      const open = bottom.locator('.game-open')
+      await open.focus()
+      await bottom.locator('.game-picture[data-loaded]').waitFor()
+      assert(await open.evaluate((el) => document.activeElement === el))
+      await p.keyboard.press('Tab')
+      assert(await bottom.locator('.game-star').evaluate((el) => document.activeElement === el))
+      await p.keyboard.press('Shift+Tab')
+      assert(await open.evaluate((el) => document.activeElement === el))
+      await grid.locator('.game-tile:first-child .game-rim').waitFor({ state: 'detached' })
+      assert((await p.evaluate(() => window.fixtureReads)) < 100)
+    }
     assert(!ops.some((op) => ['gameLaunch', 'reveal', 'transferWrite'].includes(op)))
   },
   { motion: !reduced, redactPaths: true, viewport: small ? { width: 850, height: 480 } : undefined },

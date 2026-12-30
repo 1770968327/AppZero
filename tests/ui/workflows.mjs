@@ -519,8 +519,12 @@ const workflows = {
     await contains('DisplayName')
     await click('返回', dlg)
     await settle()
+    await p.waitForFunction(() => document.activeElement?.innerText === '查看键值')
     await click('回到预演', dlg)
     await settle()
+    await p.waitForFunction(
+      () => document.activeElement?.getAttribute('aria-label') === '查看关联依据 Prism Studio',
+    )
     assert((await report('plan', 'xml', dlg)).includes('Prism Studio'))
     await close()
     await navigate('安装跟踪')
@@ -903,6 +907,15 @@ const workflows = {
     await click('添加启动项')
     await settle()
     await close()
+    // The details drawer and each successive preview replace their predecessor.
+    await navigate('软件管理')
+    await click('查看 Prism Studio')
+    await click('预演与占用')
+    await click('去卸载')
+    await btn('开始卸载').waitFor()
+    await settle()
+    await p.keyboard.press('Escape')
+    await p.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === '查看 Prism Studio')
   },
   async startup(t) {
     const { p, click, btn, call, settle, navigate, menu, confirm, dlg, close, info } = t

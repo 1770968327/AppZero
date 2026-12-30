@@ -52,7 +52,7 @@ export default function GameFrameSettings({
                 <IconButton label="预览上一款" onClick={() => step(-1)}>
                   <ChevronLeft size={16} />
                 </IconButton>
-                <span className="num">
+                <span className="num" aria-live="polite" aria-atomic="true">
                   {index + 1} / {games.length}
                 </span>
                 <IconButton label="预览下一款" onClick={() => step(1)}>

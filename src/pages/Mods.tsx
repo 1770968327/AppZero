@@ -50,7 +50,7 @@ import {
   useAZ,
 } from '@/lib/state'
 import { pick } from '@/lib/api'
-import { cn, leaf, matches } from '@/lib/utils'
+import { cn, leaf, matches, searchTerms } from '@/lib/utils'
 import { gameName, profilesFor, type Game } from '@/lib/games'
 import type { Profile, Discovery } from '@/lib/types'
 import { ClueList } from './Discovery'
@@ -114,7 +114,10 @@ function Details({ p }: { p: Profile }) {
       choose([])
     }
   }
-  const shown = p.mods.filter((m) => matches(query, m.name, m.path, m.owners.join(' ')))
+  const terms = searchTerms(query)
+  const shown = terms.length
+    ? p.mods.filter((m) => matches(terms, m.name, m.path, m.owners.join(' ')))
+    : p.mods
   return (
     <div className="mod-panel">
       <div className="row gap-3">
@@ -198,8 +201,10 @@ function Details({ p }: { p: Profile }) {
           ) : (
             <Empty icon={Package} title={query ? '没有符合条件的加载项' : '未指定资源包或原生插件'} />
           )}
-          <div className="bar action-line">
-            <small className="muted">只在副本中停用 {chosen.length} 项</small>
+          <div className="bar action-line" data-has-selection={chosen.length > 0 || undefined}>
+            <small className="muted" role="status">
+              只在副本中停用 {chosen.length} 项
+            </small>
             <Button disabled={!chosen.length || !!p.blocked} onClick={write}>
               <Copy />
               生成测试配置
@@ -328,6 +333,7 @@ export default function Mods({ game: scope }: { game?: Game }) {
     }
   }
   const [q, query] = useState('')
+  const terms = searchTerms(q)
   const clues = found?.clues.filter((c) => c.group === 'mod') || []
   const [carry, carryProfiles] = useState<string[]>()
   const sources = profiles.filter((p) => carry?.includes(p.id))
@@ -475,7 +481,7 @@ export default function Mods({ game: scope }: { game?: Game }) {
         </Modal>
       )}
       {!profiles.length && !found && (
-        <div className="tool-banner">
+        <div className="tool-banner mods-banner">
           <div className="grow min-w-0">
             <h2>先看清哪些配置共用 MOD</h2>
             <p>
@@ -515,7 +521,7 @@ export default function Mods({ game: scope }: { game?: Game }) {
       </div>
       {tab === 'clues' ? (
         clues.length ? (
-          <ClueList list={clues.filter((c) => matches(q, c.path))} />
+          <ClueList list={terms.length ? clues.filter((c) => matches(terms, c.path)) : clues} />
         ) : (
           <Empty
             icon={Gamepad2}
@@ -540,12 +546,12 @@ export default function Mods({ game: scope }: { game?: Game }) {
         </Empty>
       ) : (
         <div className="mod-workbench">
-          <div className="profile-list">
+          <div className="profile-list" role="group" aria-label="ME3 配置列表">
             {profiles.map((p) => (
               <button
                 title={p.path}
                 key={p.id}
-                aria-current={id === p.id}
+                aria-current={current.id === p.id}
                 className="row"
                 onClick={() => set({ selectedProfile: p.id })}
               >

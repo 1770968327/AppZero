@@ -5,6 +5,72 @@
 .vs-slot-inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  isolation: isolate;
+}
+.vs-slot-inner > * {
+  grid-area: 1 / 1;
+}
+:is(.vs-slot-inner, .vs-dialog, .vs-bar) {
+  --vs-ink: var(--brand);
+}
+:is(.vs-slot-inner, .vs-dialog, .vs-bar):is([data-state='paused'], [data-state='pausing']) {
+  --vs-ink: var(--warn);
+}
+.vs-slot-inner[data-stage='done'],
+.vs-bar.vs-saved {
+  --vs-ink: var(--good);
+}
+.vs-hull,
+.vs-card,
+.vs-pending {
+  min-width: 0;
+  margin: 10px 1px 1px;
+}
+.vs-hull {
+  pointer-events: none;
+  position: relative;
+  overflow: clip;
+  border: 1px solid color-mix(in srgb, var(--vs-ink) 22%, var(--line));
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--vs-ink) 13%, transparent), transparent 68%),
+    linear-gradient(144deg, var(--surface), color-mix(in srgb, var(--vs-ink) 9%, var(--surface)));
+  box-shadow:
+    inset 0 1px 0 #ffffff17,
+    0 5px 14px color-mix(in srgb, var(--vs-ink) 7%, transparent);
+}
+.vs-hull::before {
+  content: '';
+  position: absolute;
+  top: -55px;
+  right: -50px;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 9px currentColor,
+    0 0 0 18px currentColor,
+    0 0 0 27px currentColor;
+  color: color-mix(in srgb, var(--vs-ink) 5%, transparent);
+  mask-image: linear-gradient(55deg, transparent 12%, #000);
+}
+.vs-slot-inner[data-stage='dialog'] :is(.vs-card, .vs-hull, .vs-pending) {
+  margin-inline: 6px;
+}
+.vs-pending,
+.vs-slot-inner[data-stage='dialog'] .vs-card {
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.vs-pending {
+  display: flex;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--nav-ink);
+}
+.vs-slot-inner[data-stage='dialog'] :is(.vs-arrow, .vs-counts, .vs-short, .vs-buttons, .vs-rail) {
+  display: none;
 }
 .vs-dot {
   margin-left: auto;
@@ -16,26 +82,11 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 13%, transparent);
 }
 .vs-card {
-  margin: 10px 1px 1px;
-  padding: 10px 11px 8px;
-  border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--brand) 23%, var(--line));
-  background:
-    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--shade) 28%, transparent), transparent 68%),
-    linear-gradient(135deg, color-mix(in srgb, #45beff 11%, var(--surface)), var(--tint));
-  box-shadow:
-    inset 0 1px 0 #ffffff30,
-    0 4px 12px #4645a408;
+  padding: 11px 12px 9px;
   position: relative;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 7px;
-}
-.dark .vs-card {
-  background:
-    radial-gradient(ellipse at 100% 0%, #6654d436, transparent 68%), linear-gradient(135deg, #192a44, #252344);
-  box-shadow: inset 0 1px 0 #ffffff08;
 }
 .vs-more {
   display: grid;
@@ -43,9 +94,6 @@
   text-align: left;
   min-width: 0;
   border-radius: 6px;
-}
-.vs-more:not(:disabled):hover .vs-caption {
-  color: var(--brand);
 }
 .vs-more:disabled {
   opacity: 1;
@@ -65,17 +113,17 @@
   gap: 6px;
   font-size: 13px;
   line-height: 19px;
-  color: var(--nav-ink);
+  color: var(--vs-ink);
   transition: color 0.16s;
 }
 .vs-caption b {
   font-weight: 640;
 }
-.vs-caption svg:last-child {
+.vs-caption .vs-arrow {
   margin-left: auto;
   transition: transform 0.2s;
 }
-.vs-more:hover .vs-caption svg:last-child {
+.vs-more:is(:hover, :focus-visible) .vs-arrow {
   transform: translate(1px, -1px);
 }
 .vs-counts {
@@ -87,21 +135,25 @@
   font-variant-numeric: tabular-nums;
 }
 .vs-counts > span {
-  gap: 4px;
+  gap: 3px;
+}
+.vs-counts[data-long] > span > span {
+  display: none;
 }
 .vs-short {
   display: none;
 }
 .vs-counts b {
+  margin-left: auto;
   color: var(--ink);
   font-weight: 630;
 }
 .vs-counts > span:last-child b {
-  color: var(--nav-ink);
+  color: var(--vs-ink);
 }
 .vs-rail {
   height: 4px;
-  background: color-mix(in srgb, var(--brand) 12%, var(--light));
+  background: color-mix(in srgb, var(--vs-ink) 12%, var(--light));
   overflow: hidden;
   border-radius: 10px;
   position: relative;
@@ -111,20 +163,31 @@
   width: 40%;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #13bfd6, #5063ff, var(--action));
-  animation: vs-flow 1.85s ease-in-out infinite alternate;
+  background: linear-gradient(
+    90deg,
+    var(--vs-ink),
+    color-mix(in srgb, #26d4e4 75%, var(--vs-ink)),
+    var(--vs-ink)
+  );
+  animation: vs-flow 1.65s ease-in-out infinite alternate;
 }
 @keyframes vs-flow {
   from {
-    transform: translateX(0);
+    transform: translateX(-12.5%) scaleX(0.75);
+    animation-timing-function: ease-in;
+  }
+  50% {
+    transform: translateX(75%) scaleX(1.22);
+    animation-timing-function: ease-out;
   }
   to {
-    transform: translateX(150%);
+    transform: translateX(162.5%) scaleX(0.75);
   }
 }
 .vs-rail:is([data-state='paused'], [data-state='pausing']) > i {
   animation-play-state: paused;
-  opacity: 0.58;
+  background: var(--vs-ink);
+  opacity: 0.75;
 }
 .vs-rail:is([data-state='complete'], [data-state='stopped']) > i {
   animation: none;
@@ -146,7 +209,12 @@
   color: var(--body);
   transition:
     color 0.15s,
-    background 0.15s;
+    background 0.15s,
+    scale 0.27s cubic-bezier(0.22, 1.55, 0.42, 1);
+}
+.vs-action:not(:disabled):active {
+  scale: 0.94;
+  transition-duration: 0.07s;
 }
 .vs-action:not(:disabled):hover {
   background: var(--tint);
@@ -162,11 +230,8 @@
   padding: 0 3px;
   font-size: 12px;
   min-height: 26px;
-  background: color-mix(in srgb, var(--surface) 75%, transparent);
-  border: 1px solid color-mix(in srgb, var(--brand) 10%, transparent);
-}
-.vs-done .vs-caption {
-  color: var(--good);
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vs-ink) 14%, transparent);
 }
 .vs-scrim {
   backdrop-filter: blur(2px);
@@ -174,12 +239,17 @@
 .vs-dialog {
   pointer-events: auto;
   position: relative;
-  width: min(470px, 90vw);
-  min-width: 0;
-  background: var(--surface);
+  width: min(calc(480px * var(--az-scale)), 90vw);
+  min-width: min(466px, 90vw);
+  max-width: 548px;
+  max-height: calc(100dvh - 54px);
+  overflow: auto;
+  background:
+    radial-gradient(ellipse 70% 78% at 0 0, color-mix(in srgb, var(--vs-ink) 9%, transparent), transparent),
+    var(--surface);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 20px;
   padding: 22px 24px 19px;
   box-shadow: var(--shadow);
   outline: none;
@@ -191,11 +261,20 @@
 .vs-symbol {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
-  background: var(--tint);
-  color: var(--brand);
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 14px;
+  background: linear-gradient(145deg, color-mix(in srgb, #4fcaff 48%, var(--action)), var(--action) 85%);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 #ffffff61,
+    0 5px 13px color-mix(in srgb, var(--action) 23%, transparent);
+}
+.vs-dialog:is([data-state='paused'], [data-state='pausing']) .vs-symbol {
+  background: var(--warn-bg);
+  color: var(--warn);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 18%, transparent);
 }
 .vs-method,
 .vs-dir {
@@ -207,11 +286,15 @@
 }
 .vs-metrics {
   display: grid;
-  grid-template-columns: 1.23fr 1fr 1.05fr;
-  margin: 23px 0 15px;
+  grid-template-columns: 1.16fr 1fr 1.05fr;
+  margin: 19px 0 15px;
+  padding: 13px 15px;
+  background: color-mix(in srgb, var(--surface) 90%, var(--tint));
+  border: 1px solid var(--line);
+  border-radius: 13px;
 }
 .vs-metrics > div + div {
-  padding-left: 16px;
+  padding-left: 14px;
   border-left: 1px solid var(--line);
 }
 .vs-metrics small {
@@ -228,8 +311,11 @@
   font-weight: 640;
   white-space: nowrap;
 }
+.vs-metrics[data-long] b {
+  font-size: 15px;
+}
 .vs-metrics > div:nth-child(2) b {
-  color: var(--brand);
+  color: var(--vs-ink);
 }
 .vs-dir {
   margin: 10px 0 20px;
@@ -263,8 +349,8 @@
   margin: 0 0 10px;
   padding: 6px 10px 6px 14px;
   border-radius: 10px;
-  background: var(--faint);
-  border: 1px solid color-mix(in srgb, var(--brand) 12%, var(--line));
+  background: linear-gradient(94deg, color-mix(in srgb, var(--vs-ink) 7%, var(--surface)), var(--surface));
+  border: 1px solid color-mix(in srgb, var(--vs-ink) 16%, var(--line));
   font-variant-numeric: tabular-nums;
 }
 .vs-expand {
@@ -278,7 +364,7 @@
 .vs-expand svg,
 .vs-saved > svg {
   flex: none;
-  color: var(--brand);
+  color: var(--vs-ink);
 }
 .vs-expand b {
   font-weight: 600;
@@ -298,11 +384,7 @@
   height: 2px;
 }
 .vs-saved {
-  background: var(--light);
   padding-block: 8px;
-}
-.vs-saved > svg {
-  color: var(--good);
 }
 .vs-saved .inline-link {
   margin-left: auto;
@@ -334,20 +416,26 @@
   }
 }
 @media (max-height: 694px) {
+  .vs-hull,
+  .vs-card,
+  .vs-pending {
+    margin-top: 6px;
+  }
   .vs-card {
     flex-direction: row;
     align-items: center;
     gap: 3px;
     justify-content: space-between;
     height: 44px;
-    border-radius: 10px;
-    margin-top: 6px;
     padding: 2px 4px 3px 7px;
   }
   .vs-caption,
   .vs-counts,
   .vs-card .vs-action span {
     display: none;
+  }
+  .vs-slot-inner[data-stage='dialog'] .vs-caption {
+    display: flex;
   }
   .vs-short {
     display: grid;
@@ -369,7 +457,7 @@
   }
   .vs-card .vs-rail {
     position: absolute;
-    inset: auto 0 0;
+    inset: auto 11px 2px;
     height: 2px;
   }
   .vs-bar {
@@ -388,5 +476,27 @@
 @media (prefers-reduced-motion: reduce) {
   .vs-rail > i {
     animation: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.motion-off) .vs-slot-inner[data-stage='card'] .vs-card > :is(.vs-more, .vs-buttons),
+  :root:not(.motion-off) .vs-slot-inner[data-stage='done'] .vs-more {
+    animation: vs-arrive 0.26s cubic-bezier(0.17, 0.78, 0.2, 1.09) both;
+  }
+  :root:not(.motion-off) .vs-slot-inner[data-stage='card'] .vs-card .vs-buttons {
+    animation-delay: 0.045s;
+  }
+  :root:not(.motion-off) .vs-bar {
+    animation: vs-arrive 0.21s ease-out;
+  }
+}
+@keyframes vs-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import {
   ArrowLeft,
@@ -15,9 +15,10 @@ import {
 } from 'lucide-react'
 import { ask, bump, fail, reveal, run, safe, toast } from '@/lib/state'
 import { pick } from '@/lib/api'
+import { useMotionEnabled } from '@/lib/appearance'
 import { bytes, dateTime, sum } from '@/lib/utils'
 import { toggleSet } from '@/lib/transfer'
-import { Button, Checkbox, Empty, Note, Pill, IconButton } from './common'
+import { Button, Checkbox, Empty, Note, Pill, IconButton, easing } from './common'
 import './Relocate.css'
 
 const methods = {
@@ -91,7 +92,7 @@ function Paths({ row: r }: { row: Move }) {
       </div>
     ) : null
   return (
-    <div className="azm-paths">
+    <div className="azm-paths" data-plan={r.stage === 'plan' || undefined}>
       {path('原路径', r.from)}
       {path(
         r.stage === 'plan' ? '计划位置' : '新位置',
@@ -127,9 +128,11 @@ function Heading({ row: r, children }: { row: Move; children?: ReactNode }) {
         </span>
       )}
       {r.stage !== 'plan' && (
-        <Pill tone={['released', 'verified', 'returned', 'tested'].includes(r.stage) ? 'good' : 'warn'}>
-          {stages[r.stage]}
-        </Pill>
+        <span key={r.stage} className="azm-state" role="status">
+          <Pill tone={['released', 'verified', 'returned', 'tested'].includes(r.stage) ? 'good' : 'warn'}>
+            {stages[r.stage]}
+          </Pill>
+        </span>
       )}
     </div>
   )
@@ -144,6 +147,8 @@ export function Relocate({
   renderPicker: Picker
   backup: (ids: string[]) => void
 }) {
+  const animated = useMotionEnabled()
+  const toolbar = useRef<HTMLDivElement>(null)
   const [apps, select] = useState(new Set(seed?.ids)),
     [base, choose] = useState('')
   const [queue, plan] = useState<Queue>(),
@@ -154,6 +159,23 @@ export function Relocate({
   const rows = queue?.rows || [],
     chosen = rows.filter((r) => selected.has(r.id))
   const junction = chosen.some((r) => r.method === 'junction')
+  const view = log ? 'history' : queue ? 'preview' : 'choose'
+  const previous = useRef(view)
+  useLayoutEffect(() => {
+    if (previous.current === view) return
+    previous.current = view
+    if (document.activeElement === document.body) {
+      toolbar.current?.querySelector('button')?.focus({ preventScroll: true })
+    }
+  }, [view])
+  const entrance = (i: number) =>
+    animated && i < 4
+      ? {
+          initial: { opacity: 0.55, y: 10, scale: 0.99 },
+          animate: { opacity: 1, y: 0, scale: 1 },
+          transition: { delay: i * 0.035, duration: 0.27, ease: easing },
+        }
+      : { initial: false as const }
   async function reload(id = '') {
     const h = await safe<Move[]>({ op: 'moveHistory' })
     if (h) save(focus(h, id))
@@ -234,7 +256,7 @@ export function Relocate({
   if (log)
     return (
       <>
-        <div className="azm-toolbar">
+        <div className="azm-toolbar" ref={toolbar} key={view}>
           <Button size="sm" variant="outline" onClick={() => show(false)}>
             <ArrowLeft />
             返回换盘
@@ -266,12 +288,7 @@ export function Relocate({
                   'releasing',
                 ].includes(r.stage)
               return (
-                <motion.section
-                  key={r.id}
-                  className="azm-card"
-                  initial={index < 4 ? { opacity: 0, y: 4 } : false}
-                  animate={{ opacity: 1, y: 0 }}
-                >
+                <motion.section key={r.id} className="azm-card" {...entrance(index)}>
                   <Heading row={r} />
                   <p>
                     {dateTime(r.time)} · {r.version || '未知版本'} · 已释放旧副本占用 {bytes(r.freed)}
@@ -395,14 +412,14 @@ export function Relocate({
     )
   return (
     <>
-      <div className="azm-toolbar">
+      <div className="azm-toolbar" ref={toolbar} key={view}>
         {queue ? (
           <Button size="sm" variant="outline" onClick={() => plan(undefined)}>
             <ArrowLeft />
             重新选择
           </Button>
         ) : (
-          <button onClick={browse} className="azm-destination">
+          <button onClick={browse} className="azm-destination" data-chosen={!!base || undefined}>
             <HardDrive size={17} />
             <span className="ellipsis" title={base}>
               {base || '选择其他盘的目标文件夹'}
@@ -425,7 +442,9 @@ export function Relocate({
         <>
           {renderPicker(apps, select)}
           <div className="azt-foot">
-            <div className="azt-total">已选 {apps.size} 款 · 先检查，不移动文件</div>
+            <div className="azt-total" role="status">
+              已选 <b key={apps.size}>{apps.size}</b> 款 · 先检查，不移动文件
+            </div>
             <Button onClick={base ? preview : browse} disabled={!!base && (!apps.size || apps.size > 200)}>
               {base ? '检查能否换盘' : '选择目标文件夹'}
               <ArrowRight />
@@ -439,9 +458,8 @@ export function Relocate({
               <motion.section
                 key={r.id}
                 className="azm-card"
-                initial={i < 5 ? { opacity: 0, y: 7 } : false}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(i, 4) * 0.025, duration: 0.2 }}
+                data-picked={selected.has(r.id) || undefined}
+                {...entrance(i)}
               >
                 <Heading row={r}>
                   {ready(r) ? (
@@ -490,7 +508,7 @@ export function Relocate({
             </label>
           )}
           <div className="azt-foot">
-            <div className="azt-total">
+            <div className="azt-total" role="status">
               {chosen.length
                 ? '已选 ' + chosen.length + ' 款 · 复制 ' + bytes(sum(chosen, (r) => r.size))
                 : '可免重装 ' + rows.filter(ready).length + ' 款'}

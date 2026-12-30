@@ -1,5 +1,5 @@
 import { Dialog } from 'radix-ui'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import {
   ArrowUpRight,
   Check,
@@ -14,7 +14,7 @@ import {
   Square,
 } from 'lucide-react'
 import { Button, spring, useReturnFocus } from './common'
-import { useAZ } from '@/lib/state'
+import { useMotionEnabled } from '@/lib/appearance'
 import { bytes, cn } from '@/lib/utils'
 import { scopes, type Data } from '@/pages/video/model'
 import {
@@ -53,35 +53,42 @@ function Controls({ task, side = false }: { task: SearchProgress; side?: boolean
   const pauseText = paused ? '继续' : '暂停'
   return (
     <>
-      <motion.button
+      <button
         className="vs-action"
         type="button"
         disabled={busy}
-        whileTap={{ scale: 0.94 }}
         title={pauseText + '查找'}
         aria-label={pauseText + '查找'}
         onClick={() => controlSearch(paused ? 'resume' : 'pause')}
       >
         <PauseIcon size={14} />
         <span>{pauseText}</span>
-      </motion.button>
-      <motion.button
+      </button>
+      <button
         className="vs-action vs-stop"
         type="button"
         disabled={busy}
-        whileTap={{ scale: 0.94 }}
         title="停止并保留已找到的视频"
         aria-label="停止并保留"
         onClick={() => controlSearch('stop')}
       >
         <Square size={13} />
         <span>{side ? '停止' : '停止并保留'}</span>
-      </motion.button>
+      </button>
     </>
   )
 }
-export function SearchCard({ task, active }: { task: SearchProgress; active: boolean }) {
+export function SearchCard() {
+  const task = useVideoSearch((s) => s.task)
+  const active = useVideoSearch((s) => s.active)
+  if (!task)
+    return (
+      <div className="vs-pending" role="status">
+        <FileSearch size={16} /> 准备查找
+      </div>
+    )
   const Icon = task.state === 'paused' ? Pause : active ? ScanLine : Check
+  const details = `已检查 ${number(task.examined)} 个文件 · 找到 ${number(task.found)} 个视频`
   return (
     <div className={cn('vs-card', !active && 'vs-done')} data-state={task.state}>
       <button
@@ -90,21 +97,15 @@ export function SearchCard({ task, active }: { task: SearchProgress; active: boo
         onClick={showSearch}
         disabled={!active}
         aria-label={active ? '查看查找进度' : title(task)}
-        title={
-          title(task) +
-          ' · 已检查 ' +
-          number(task.examined) +
-          ' 个文件 · 找到 ' +
-          number(task.found) +
-          ' 个视频'
-        }
+        aria-description={details}
+        title={title(task) + ' · ' + details}
       >
-        <span className="vs-caption">
+        <span className="vs-caption" aria-live="polite">
           <Icon size={16} />
           <b>{title(task)}</b>
-          {active && <ArrowUpRight size={14} />}
+          {active && <ArrowUpRight size={14} className="vs-arrow" />}
         </span>
-        <span className="vs-counts">
+        <span className="vs-counts" data-long={task.examined >= 10000000 || undefined}>
           <span>
             已检查 <b>{number(task.examined)}</b> <span>个文件</span>
           </span>
@@ -134,8 +135,7 @@ export function SearchCard({ task, active }: { task: SearchProgress; active: boo
 export function SearchDialog() {
   const task = useVideoSearch((s) => s.task)
   const open = useVideoSearch((s) => s.open && s.active)
-  const reduced = useReducedMotion()
-  const animate = useAZ((s) => s.settings.motion) && !reduced
+  const animate = useMotionEnabled()
   const restore = useReturnFocus(open && !!task)
   if (!open || !task) return null
   return (
@@ -157,25 +157,29 @@ export function SearchDialog() {
         <div className="modal-holder">
           <Dialog.Content
             asChild
-            onCloseAutoFocus={restore}
+            onCloseAutoFocus={restore.onCloseAutoFocus}
             aria-describedby={undefined}
             onOpenAutoFocus={(e) => {
+              restore.onOpenAutoFocus(e)
               e.preventDefault()
               ;(e.currentTarget as HTMLElement).focus({ preventScroll: true })
             }}
           >
             <motion.div
               className="vs-dialog"
+              data-state={task.state}
               initial={animate ? { y: 12, opacity: 0, scale: 0.975 } : false}
               animate={{ y: 0, opacity: 1, scale: 1 }}
               transition={animate ? spring : { duration: 0 }}
             >
               <div className="row gap-3">
-                <div className="vs-symbol">
-                  <FileSearch size={22} />
+                <div className="vs-symbol" aria-hidden="true">
+                  {task.state === 'paused' ? <Pause size={21} /> : <FileSearch size={22} />}
                 </div>
                 <div className="grow min-w-0">
-                  <Dialog.Title className="vs-title">{title(task)}</Dialog.Title>
+                  <Dialog.Title className="vs-title" aria-live="polite">
+                    {title(task)}
+                  </Dialog.Title>
                   <div className="vs-method">
                     {scopes[task.mode]} · {task.method || '准备查找'}
                   </div>
@@ -189,7 +193,7 @@ export function SearchDialog() {
                   <Minus size={17} />
                 </button>
               </div>
-              <div className="vs-metrics">
+              <div className="vs-metrics" data-long={task.examined >= 100000000 || undefined}>
                 <div>
                   <small>已检查文件</small>
                   <b>{number(task.examined)}</b>
@@ -243,9 +247,9 @@ export function SearchBar({ resume, onResume }: { resume: Data['catalog']['resum
     )
   if (!active || !task) return null
   return (
-    <div className="vs-bar">
+    <div className="vs-bar" data-state={task.state}>
       <button type="button" className="vs-expand" onClick={showSearch} aria-label="查看扫描详情">
-        <ScanLine size={16} />
+        {task.state === 'paused' ? <Pause size={16} /> : <ScanLine size={16} />}
         <b>{title(task)}</b>
         <span className="ellipsis">
           已检查 {number(task.examined)} 个文件 · 找到 {number(task.found)} 个视频

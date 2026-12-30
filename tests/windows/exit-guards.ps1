@@ -43,7 +43,15 @@ function Find-LabControl([string]$Name, [switch]$Button) {
 }
 function Invoke-LabButton([string]$Name) {
     $control=Find-LabControl $Name -Button
-    $control.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    # WebView2 exposes aria-pressed section buttons as toggles.
+    $available=$control.GetSupportedPatterns().ProgrammaticName
+    if ($available -contains 'InvokePatternIdentifiers.Pattern') {
+        $control.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    } elseif ($available -contains 'TogglePatternIdentifiers.Pattern') {
+        $control.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
+    } else {
+        throw "Unsupported lab button: $Name"
+    }
     Start-Sleep -Milliseconds 320
 }
 function Request-LabClose {

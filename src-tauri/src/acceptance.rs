@@ -71,6 +71,8 @@ fn inspect(win: &WebviewWindow) -> Result<Value> {
    time:Math.round(performance.now()),
    rows:document.querySelectorAll('.app-row').length,
    icons:document.querySelectorAll('.app-row .has-icon').length,
+   reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+   motionOff:document.documentElement.classList.contains('motion-off'),
    warning:!!document.querySelector('.note.warn,.error-toast'),
    count:Number(document.querySelector('.subtitle .num')?.textContent.replaceAll(',','')),
    fontSize:document.body?getComputedStyle(document.body).fontSize:null,
@@ -158,7 +160,10 @@ fn run(app: &AppHandle, start: Instant) -> Result<Value> {
                     thread::sleep(Duration::from_millis(45));
                 }
                 let pages = walk_views(&win).context("view checks")?;
-                let success = pages.iter().all(|p| {
+                // Repeat in the same WebView so the report separates first-use
+                // costs from an ordinary page change after returning home.
+                let revisits = walk_views(&win).context("repeated view checks")?;
+                let success = pages.iter().chain(&revisits).all(|p| {
                     p["ready"] == true && p["view"]["error"] == false && p["view"]["overflow"] == false
                 });
                 let visited = memory()?;
@@ -168,7 +173,7 @@ fn run(app: &AppHandle, start: Instant) -> Result<Value> {
                 thread::sleep(Duration::from_millis(2250));
                 let hidden = memory()?;
                 return Ok(
-                    json!({"view":info,"fontCheck":face_status,"firstMs":first,"completeMs":loaded,"screenshot":capture,"memory":visible_memory,"walkPassed":success,"pages":pages,"visited":visited,"hidden":hidden,"dropChecks":drop_checks}),
+                    json!({"view":info,"fontCheck":face_status,"firstMs":first,"completeMs":loaded,"screenshot":capture,"memory":visible_memory,"walkPassed":success,"pages":pages,"revisits":revisits,"visited":visited,"hidden":hidden,"dropChecks":drop_checks}),
                 );
             }
         }
@@ -256,40 +261,58 @@ fn walk_views(win: &WebviewWindow) -> Result<Vec<Value>> {
         ("软件管理", "回收站"),
         ("残留扫描", ""),
         ("游戏与 MOD", ""),
+        ("视频管理", ""),
         ("空间分析", ""),
-        ("安装跟踪", ""),
+        ("软件管理", "安装跟踪"),
         ("启动与后台", ""),
         ("启动与后台", "计划任务"),
         ("启动与后台", "系统服务"),
-        ("恢复中心", ""),
-        ("操作时间线", ""),
+        ("恢复与记录", "恢复中心"),
+        ("恢复与记录", "操作时间线"),
         ("搬家与备份", ""),
         ("偏好设置", ""),
         ("软件管理", "全部软件"),
     ] {
         let start = Instant::now();
-        let script = if tab.is_empty() {
-            format!(
-                r#"(()=>{{let b=[...document.querySelectorAll('.nav-btn')].find(n=>n.title==='{page}');if(b)b.click();return !!b}})()"#
-            )
-        } else if page == "软件管理" && tab == "全部软件" {
-            format!(
-                r#"(()=>{{let b=[...document.querySelectorAll('.nav-btn')].find(n=>n.title==='{page}');if(b)b.click();return !!b}})()"#
-            )
-        } else {
-            format!(
-                r#"(()=>{{let b=[...document.querySelectorAll('.tabs button')].find(n=>n.querySelector('span')?.innerText==='{tab}');if(b)b.click();return !!b}})()"#
-            )
-        };
+        let section = matches!(tab, "安装跟踪" | "恢复中心" | "操作时间线");
+        let heading = if page == "游戏与 MOD" { "本地游戏" } else { page };
+        let group = if section { ".section-tabs" } else { ".tabs" };
+        let script = format!(
+            r#"(()=>{{
+                const nav = document.querySelector('.nav-btn[title="{page}"]')
+                if (!nav) return false
+                if (!'{tab}') window.azMeasure('{heading}')
+                if (!nav.hasAttribute('aria-current')) nav.click()
+                return true
+            }})()"#
+        );
         // Sample during the transition. An overflow that disappears before the
         // readiness probe can still flash a native scrollbar in WebView2.
         probe(
             win,
             r#"(() => {
-              const result = window.azHighlight = { frames: 0, x: 0, y: 0 }
+              const result = window.azHighlight = { frames: 0, x: 0, y: 0, maxGapMs: 0 }
+              let title, group, tab, start, last
+              window.azMeasure = (heading, selector, label) => {
+                title = heading
+                group = selector
+                tab = label
+                start = last = performance.now()
+              }
               function sample() {
                 result.frames++
-                for (const el of document.querySelectorAll('.sidebar nav, .tabs')) {
+                const now = performance.now()
+                if (last != null && last - start < 500) {
+                  result.maxGapMs = Math.max(result.maxGapMs, Math.round(now - last))
+                  last = now
+                  const page = document.querySelector('.page:not([inert])')
+                  if (result.firstContentMs == null && page?.querySelector('h1')?.innerText === title) {
+                    const selected = tab && page.querySelector(group + ' button[aria-pressed=true]')
+                    if (!tab || (selected?.querySelector('span:not(.live-dot)') || selected)?.innerText.trim() === tab)
+                      result.firstContentMs = Math.round(now - start)
+                  }
+                }
+                for (const el of document.querySelectorAll('.sidebar nav, .page:not([inert]) :is(.section-tabs,.tabs)')) {
                   result.x = Math.max(result.x, el.scrollWidth - el.clientWidth)
                   result.y = Math.max(result.y, el.scrollHeight - el.clientHeight)
                 }
@@ -299,33 +322,55 @@ fn walk_views(win: &WebviewWindow) -> Result<Vec<Value>> {
               return true
             })()"#,
         )?;
-        let clicked = probe(win, &script)?;
-        thread::sleep(Duration::from_millis(360));
-        if tab == "全部软件" {
-            let _ = probe(
-                win,
-                "(()=>{document.querySelector('.library-bar .tabs button')?.click();return true})()",
-            )?;
+        let mut clicked = probe(win, &script)?;
+        if !tab.is_empty() && clicked == true {
+            let select = format!(
+                r#"(()=>{{
+                    const nav = document.querySelector('.nav-btn[aria-current=page]')
+                    if (nav?.title !== '{page}') return false
+                    const tabs = document.querySelectorAll('.page:not([inert]) {group} button')
+                    const button = [...tabs].find(b => (b.querySelector('span:not(.live-dot)') || b).innerText.trim() === '{tab}')
+                    if (button) {{
+                      window.azMeasure('{heading}', '{group}', '{tab}')
+                      button.click()
+                    }}
+                    return !!button
+                }})()"#
+            );
+            // The page can be lazy-loaded, and its inert predecessor can still
+            // contain a button with the same label while the transition ends.
+            for _ in 0..30 {
+                thread::sleep(Duration::from_millis(40));
+                clicked = probe(win, &select)?;
+                if clicked == true {
+                    break;
+                }
+            }
         }
+        thread::sleep(Duration::from_millis(360));
         for pass in 0..26 {
             thread::sleep(Duration::from_millis(95));
             let state = probe(
                 win,
                 r#"(()=>({
-       page:document.querySelector('h1')?.innerText,
-       tab:document.querySelector('.tabs button[aria-pressed=true] span')?.innerText,
-       loading:!!document.querySelector('.loading'),
+       page:document.querySelector('.page:not([inert]) h1')?.innerText,
+       section:document.querySelector('.page:not([inert]) .section-tabs button[aria-pressed=true]')?.innerText.trim(),
+       tab:document.querySelector('.page:not([inert]) .tabs button[aria-pressed=true] span')?.innerText,
+       loading:!!document.querySelector('.page:not([inert]) .loading'),
        error:!!document.querySelector('.error-toast,.toast.error,.error-state,.bin-warning'),
        errorText:document.querySelector('.error-toast,.toast.error,.error-state')?.innerText.slice(0,110),
        rows:document.querySelectorAll('.app-row,.tool-row').length,
+       tiles:document.querySelectorAll('.game-tile').length,
+       printed:document.querySelectorAll('.game-tile .foil-art').length,
+       posters:document.querySelectorAll('.game-picture[data-loaded]').length,
        highlight:window.azHighlight,
        overflow:document.documentElement.scrollWidth>innerWidth || !window.azHighlight.frames ||
          window.azHighlight.x>0 || window.azHighlight.y>0
      }))()"#,
             )?;
-            let heading = if page == "游戏与 MOD" { "本地游戏" } else { page };
+            let selected = if section { &state["section"] } else { &state["tab"] };
             let ready =
-                state["page"] == heading && (tab.is_empty() || state["tab"] == tab) && state["loading"] == false;
+                state["page"] == heading && (tab.is_empty() || *selected == tab) && state["loading"] == false;
             if ready || pass == 25 || clicked == false {
                 probe(win, "cancelAnimationFrame(window.azFrame); true")?;
                 reports.push(json!({"target":if tab.is_empty(){page}else{tab},"ready":ready&&clicked==true,"ms":start.elapsed().as_millis(),"view":state}));

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Archive,
@@ -38,9 +38,24 @@ import {
 } from '@/components/common'
 import { SectionHeader } from '@/components/SectionHeader'
 import { pick } from '@/lib/api'
-import { beginMove, go, ask, bump, fail, refresh, run, safe, set, showOutcome, toast } from '@/lib/state'
+import { useMotionEnabled } from '@/lib/appearance'
+import {
+  beginMove,
+  go,
+  ask,
+  bump,
+  copyText,
+  fail,
+  refresh,
+  run,
+  restorePoint,
+  safe,
+  set,
+  showOutcome,
+  toast,
+} from '@/lib/state'
 import { useResource } from '@/lib/useResource'
-import { bytes, cn, dateTime, itemLabels, matches, sum } from '@/lib/utils'
+import { bytes, cn, dateTime, itemLabels, matches, searchTerms, sum } from '@/lib/utils'
 import type { Backup, Deferred, Outcome, Plan } from '@/lib/types'
 
 type Action = 'restore' | 'purge' | 'verify' | 'swapSetting'
@@ -48,22 +63,23 @@ const labels: Record<string, string> = { copy: '备份', isolate: '隔离', disa
 const modes = { swapSetting: '保留新设置并恢复旧版', restore: '还原', purge: '永久清除', verify: '校验' }
 const isReg = (r: Backup) => /^HK(CU|LM)\\/i.test(r.source)
 const canClone = (r: Backup) => !isReg(r) && r.kind !== 'startup'
-export async function restorePoint() {
-  if (
-    !(await ask(
-      '请求 Windows 创建还原点？',
-      '需要管理员授权。此操作依赖 Windows 系统保护设置，系统可能复用近期的还原点。请另行备份重要文件。',
-      '请求创建',
-    ))
+function BackupMark({ item }: { item: Backup }) {
+  const Icon = isReg(item)
+    ? Database
+    : item.kind === 'startup'
+      ? Power
+      : item.kind === 'save'
+        ? ShieldCheck
+        : Archive
+  return (
+    <span className="small-mark" data-action={item.action} aria-hidden="true">
+      <Icon />
+    </span>
   )
-    return
-  const status = await run<string>('等待 Windows 系统保护', { op: 'restorePoint' }, false)
-  if (status) {
-    bump()
-    toast(status)
-  }
 }
+
 export default function Vault() {
+  const animated = useMotionEnabled()
   const { rows, loading, failed, reload } = useResource<Backup>('vault')
   const pending = useResource<Deferred>('pending')
   const [pendingView, togglePending] = useState(false)
@@ -93,12 +109,33 @@ export default function Vault() {
     [tab, change] = useState<'all' | 'isolate' | 'copy' | 'disable'>('all')
   const [chosen, select] = useState<string[]>([]),
     [detail, show] = useState<Backup>()
-  const all = rows.filter(
-    (r) => (tab === 'all' || r.action === tab) && matches(q, r.source, r.app, itemLabels[r.kind] || r.kind),
+  const all = useMemo(() => {
+    const terms = searchTerms(q)
+    if (tab === 'all' && !terms.length) return rows
+    return rows.filter(
+      (r) =>
+        (tab === 'all' || r.action === tab) &&
+        (!terms.length || matches(terms, r.source, r.app, itemLabels[r.kind] || r.kind)),
+    )
+  }, [rows, q, tab])
+  const selectedIds = useMemo(() => new Set(chosen), [chosen])
+  const selected = useMemo(
+    () => (selectedIds.size ? all.filter((r) => selectedIds.has(r.id)) : []),
+    [all, selectedIds],
   )
-  const selected = all.filter((r) => chosen.includes(r.id))
-  const count = (action: string) => rows.filter((r) => r.action === action).length
-  const total = sum(rows, (r) => r.bytes)
+  const hasDisabled = selected.some((r) => r.action === 'disable')
+  const { total, isolated, copies, disabled } = useMemo(() => {
+    const forAction = (action: string) => {
+      const items = rows.filter((r) => r.action === action)
+      return { count: items.length, size: sum(items, (r) => r.bytes) }
+    }
+    return {
+      total: sum(rows, (r) => r.bytes),
+      isolated: forAction('isolate'),
+      copies: forAction('copy'),
+      disabled: forAction('disable'),
+    }
+  }, [rows])
   const toggle = (id: string) => select((s) => (s.includes(id) ? s.filter((i) => i !== id) : [...s, id]))
   useEffect(() => {
     select([])
@@ -230,53 +267,69 @@ export default function Vault() {
           </>
         }
       />
-      <div className="vault-summary row">
-        <div className="vault-mark">
-          <ArchiveRestore size={25} />
+      <div className="vault-summary row recovery-summary">
+        <div className="recovery-stack" aria-hidden="true">
+          <span className="vault-mark">
+            <ArchiveRestore size={25} />
+          </span>
         </div>
-        <div className="grow min-w-0">
+        <div className="recovery-total num">
           <div className="row gap-2">
-            <h2>{bytes(total)}</h2>
-            <span className="muted text-xs">文件内容 · 共 {rows.length} 项</span>
+            <h2>{loading || failed ? '—' : bytes(total)}</h2>
+            <span className="muted text-xs">
+              {loading ? '正在读取备份' : failed ? '无法读取备份' : '文件内容 · 共 ' + rows.length + ' 项'}
+            </span>
           </div>
-          <p className="muted text-xs mt-1">
-            {rows.length
-              ? '已隔离 ' +
-                bytes(
-                  sum(
-                    rows.filter((r) => r.action === 'isolate'),
-                    (r) => r.bytes,
-                  ),
-                ) +
-                ' · 已备份 ' +
-                bytes(
-                  sum(
-                    rows.filter((r) => r.action === 'copy'),
-                    (r) => r.bytes,
-                  ),
-                )
-              : '隔离仍占用磁盘空间。永久清除后无法还原。'}
-          </p>
+          {total ? (
+            <>
+              <div className="recovery-meter" aria-hidden="true">
+                <i style={{ flexGrow: isolated.size }} />
+                <i style={{ flexGrow: copies.size }} />
+                <i style={{ flexGrow: disabled.size }} />
+              </div>
+              <div className="recovery-legend">
+                <span>隔离 {bytes(isolated.size)}</span>
+                <span>备份 {bytes(copies.size)}</span>
+                {!!disabled.size && <span>停用 {bytes(disabled.size)}</span>}
+              </div>
+            </>
+          ) : (
+            <p className="muted text-xs mt-1">
+              {rows.some(isReg)
+                ? '注册表项目按项数显示，不计文件大小。'
+                : '隔离仍占用磁盘空间。永久清除后无法还原。'}
+            </p>
+          )}
         </div>
         {!!pending.rows.length && (
-          <Button variant="outline" onClick={() => togglePending(true)}>
+          <Button
+            className="recovery-review"
+            variant="outline"
+            aria-haspopup="dialog"
+            onClick={() => togglePending(true)}
+          >
             待复查 · {pending.rows.length}
           </Button>
         )}
-        <Button variant="outline" onClick={() => apply(all, 'verify')} disabled={!all.length}>
+        <Button
+          variant="outline"
+          title={'校验当前列表中的 ' + all.length + ' 项'}
+          onClick={() => apply(all, 'verify')}
+          disabled={!all.length}
+        >
           <CheckCheck />
           校验列表
         </Button>
       </div>
-      <div className="bar tool-tabs">
+      <div className="bar tool-tabs recovery-filters">
         <Tabs
           value={tab}
           change={change}
           options={[
             ['all', '全部', rows.length],
-            ['isolate', '已隔离', count('isolate')],
-            ['copy', '备份', count('copy')],
-            ['disable', '已停用', count('disable')],
+            ['isolate', '已隔离', isolated.count],
+            ['copy', '备份', copies.count],
+            ['disable', '已停用', disabled.count],
           ]}
         />
         <SearchField hotkey placeholder="名称或原始路径" value={q} onChange={search} />
@@ -285,105 +338,106 @@ export default function Vault() {
         <Loading />
       ) : all.length ? (
         <>
-          <div className="row col-strip">
+          <div className="row col-strip recovery-columns">
             <Checkbox
               aria-label="全选当前列表"
               checked={selected.length === all.length || (selected.length ? 'indeterminate' : false)}
               onCheckedChange={(v) => select(v ? all.map((r) => r.id) : [])}
             />
-            <span className="grow">软件 / 原始位置</span>
+            <span className="grow">软件 / 原始位置{q.trim() && ' · ' + all.length + ' 项'}</span>
             <span className="vault-date">操作时间</span>
             <span className="vault-size">大小</span>
             <span className="vault-end" />
           </div>
           <VirtualList
+            className="recovery-list"
             items={all}
             itemKey={(r) => r.id}
             reset={tab + q}
             height={70}
-            render={(r) => {
-              const Icon = isReg(r)
-                ? Database
-                : r.kind === 'startup'
-                  ? Power
-                  : r.kind === 'save'
-                    ? ShieldCheck
-                    : Archive
-              return (
-                <div className={cn('tool-row', chosen.includes(r.id) && 'is-picked')}>
-                  <Checkbox
-                    aria-label={'选择 ' + r.source}
-                    checked={chosen.includes(r.id)}
-                    onCheckedChange={() => toggle(r.id)}
-                  />
-                  <button className="row gap-3 grow min-w-0 text-left" onClick={() => show(r)}>
-                    <span className="small-mark">
-                      <Icon />
-                    </span>
-                    <div className="grow min-w-0">
-                      <div className="row gap-1.5">
-                        <strong className="ellipsis">{r.app}</strong>
-                        <Pill tone={r.action === 'copy' ? 'good' : 'brand'}>{labels[r.action]}</Pill>
-                        <small className="muted ellipsis">{itemLabels[r.kind] || r.kind}</small>
-                        {r.status !== 'ready' && <Pill tone="warn">待校验</Pill>}
-                      </div>
-                      <p className="ellipsis" title={r.source}>
-                        {r.source}
-                      </p>
+            render={(r) => (
+              <div className={cn('tool-row', selectedIds.has(r.id) && 'is-picked')}>
+                <Checkbox
+                  aria-label={'选择 ' + r.source}
+                  checked={selectedIds.has(r.id)}
+                  onCheckedChange={() => toggle(r.id)}
+                />
+                <button
+                  className="row gap-3 grow min-w-0 text-left"
+                  aria-haspopup="dialog"
+                  onClick={() => show(r)}
+                >
+                  <BackupMark item={r} />
+                  <div className="grow min-w-0">
+                    <div className="row gap-1.5">
+                      <strong className="ellipsis" title={r.app}>
+                        {r.app}
+                      </strong>
+                      <Pill tone={r.action === 'copy' ? 'good' : r.action === 'disable' ? '' : 'brand'}>
+                        {labels[r.action] || r.action}
+                      </Pill>
+                      <small className="muted ellipsis">{itemLabels[r.kind] || r.kind}</small>
+                      {r.status !== 'ready' && <Pill tone="warn">待校验</Pill>}
                     </div>
-                  </button>
-                  <small className="vault-date muted num">{dateTime(r.time)}</small>
-                  <small className="vault-size num">{isReg(r) ? r.files + ' 项' : bytes(r.bytes)}</small>
-                  <div className="vault-end row gap-1">
-                    <IconButton label="还原" onClick={() => apply([r], 'restore')}>
-                      <Undo2 size={16} />
-                    </IconButton>
-                    <Menu
-                      items={[
-                        { label: '查看详情', icon: Info, run: () => show(r) },
-                        {
-                          label: '选择同一批次',
-                          icon: CheckCheck,
-                          run: () => {
-                            const batch = all.filter((v) => v.batch === r.batch)
-                            select(batch.map((v) => v.id))
-                            toast('已选当前列表中同一批次的 ' + batch.length + ' 项')
-                          },
-                        },
-                        { label: '校验完整性', icon: CheckCircle, run: () => apply([r], 'verify') },
-                        ...(r.kind === 'setting' && r.action === 'isolate'
-                          ? [
-                              {
-                                label: '保留新设置并恢复旧版',
-                                icon: Undo2,
-                                run: () => apply([r], 'swapSetting'),
-                              },
-                            ]
-                          : []),
-                        {
-                          label: '还原为副本',
-                          icon: Copy,
-                          run: () => apply([r], 'restore', true),
-                          disabled: !canClone(r),
-                        },
-                        '-',
-                        {
-                          label: '永久清除',
-                          icon: Trash2,
-                          run: () => apply([r], 'purge'),
-                          danger: true,
-                          disabled: r.action === 'disable',
-                        },
-                      ]}
-                    >
-                      <button className="icon-btn" aria-label={'更多恢复操作 ' + r.app}>
-                        <MoreHorizontal size={18} />
-                      </button>
-                    </Menu>
+                    <p className="ellipsis" title={r.source}>
+                      {r.source}
+                    </p>
                   </div>
+                </button>
+                <small className="vault-date muted num" title={dateTime(r.time, true)}>
+                  {dateTime(r.time).slice(0, 10)}
+                  <span>{dateTime(r.time).slice(11)}</span>
+                </small>
+                <small className="vault-size num">{isReg(r) ? r.files + ' 项' : bytes(r.bytes)}</small>
+                <div className="vault-end row gap-1">
+                  <IconButton label="还原" onClick={() => apply([r], 'restore')}>
+                    <Undo2 size={16} />
+                  </IconButton>
+                  <Menu
+                    items={[
+                      { label: '查看详情', icon: Info, run: () => show(r) },
+                      {
+                        label: '选择同一批次',
+                        icon: CheckCheck,
+                        run: () => {
+                          const batch = all.filter((v) => v.batch === r.batch)
+                          select(batch.map((v) => v.id))
+                          toast('已选当前列表中同一批次的 ' + batch.length + ' 项')
+                        },
+                      },
+                      { label: '校验完整性', icon: CheckCircle, run: () => apply([r], 'verify') },
+                      ...(r.kind === 'setting' && r.action === 'isolate'
+                        ? [
+                            {
+                              label: '保留新设置并恢复旧版',
+                              icon: Undo2,
+                              run: () => apply([r], 'swapSetting'),
+                            },
+                          ]
+                        : []),
+                      {
+                        label: '还原为副本',
+                        icon: Copy,
+                        run: () => apply([r], 'restore', true),
+                        disabled: !canClone(r),
+                      },
+                      '-',
+                      {
+                        label: '永久清除',
+                        icon: Trash2,
+                        run: () => apply([r], 'purge'),
+                        danger: true,
+                        disabled: r.action === 'disable',
+                      },
+                    ]}
+                  >
+                    <button className="icon-btn" aria-label={'更多恢复操作 ' + r.app}>
+                      <MoreHorizontal size={18} />
+                    </button>
+                  </Menu>
                 </div>
-              )
-            }}
+              </div>
+            )}
           />
         </>
       ) : (
@@ -392,23 +446,43 @@ export default function Vault() {
           title={
             failed ? '无法读取恢复清单' : q || tab !== 'all' ? '此分类没有匹配内容' : '还没有需要恢复的项目'
           }
-          hint="卸载前主动备份，或将残留隔离后，可在这里校验与还原。"
+          hint={
+            failed
+              ? '请重新读取本机备份。'
+              : q || tab !== 'all'
+                ? '可尝试其他软件名称或原始路径。'
+                : '卸载前主动备份，或将残留隔离后，可在这里校验与还原。'
+          }
         >
-          {failed && <Button onClick={reload}>重试</Button>}
+          {failed ? (
+            <Button onClick={reload}>重试</Button>
+          ) : (
+            (q || tab !== 'all') && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  search('')
+                  change('all')
+                }}
+              >
+                显示全部记录
+              </Button>
+            )
+          )}
         </Empty>
       )}
-      <AnimatePresence>
+      <div className="recovery-foot">
         {selected.length > 0 ? (
           <motion.div
             key="actions"
             className="action-line row gap-2"
-            initial={{ y: 15, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 15, opacity: 0 }}
-            transition={spring}
+            initial={animated ? { y: 9, opacity: 0, scale: 0.99 } : false}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            transition={animated ? spring : { duration: 0 }}
           >
-            <strong className="text-sm">
-              已选 {selected.length} 项 · {bytes(sum(selected, (r) => r.bytes))}
+            <strong className="text-sm num" role="status">
+              已选 <b key={selected.length}>{selected.length}</b> 项 · {bytes(sum(selected, (r) => r.bytes))}
             </strong>
             <button className="inline-link" onClick={() => select([])}>
               取消
@@ -418,7 +492,8 @@ export default function Vault() {
               variant="ghost"
               size="sm"
               className="danger-text"
-              disabled={selected.some((r) => r.action === 'disable')}
+              title={hasDisabled ? '包含停用项，不能永久清除' : undefined}
+              disabled={hasDisabled}
               onClick={() => apply(selected, 'purge')}
             >
               <Trash2 />
@@ -438,15 +513,17 @@ export default function Vault() {
             恢复记录绑定当前 Windows 用户，移动轻卸前请保留本机数据和隔离目录。
           </div>
         )}
+      </div>
+      <AnimatePresence>
         {pendingView && (
-          <Modal key="pending" title="待复查" close={() => togglePending(false)}>
+          <Modal key="pending" className="recovery-pending" title="待复查" close={() => togglePending(false)}>
             <Note>
               仅当目标身份和内容均与上次一致时才能进入预演。文件已处理、变化或无需重试时，可以移除记录。
             </Note>
             {pending.rows.map((d) => (
               <div key={d.id} className="process-row">
                 <div className="bar">
-                  <strong className="ellipsis">{d.title}</strong>
+                  <strong className="break">{d.title}</strong>
                   <small className="muted">{dateTime(d.created)}</small>
                 </div>
                 {d.targets.map((t) => (
@@ -470,9 +547,15 @@ export default function Vault() {
           <Modal
             key={detail.id}
             title="恢复记录"
+            className="recovery-record"
             close={() => show(undefined)}
             footer={
               <>
+                <Button variant="ghost" onClick={() => apply([detail], 'verify')}>
+                  <CheckCheck />
+                  校验
+                </Button>
+                <div className="spacer" />
                 {canClone(detail) && (
                   <Button variant="outline" onClick={() => apply([detail], 'restore', true)}>
                     还原为副本
@@ -482,19 +565,33 @@ export default function Vault() {
               </>
             }
           >
+            <div className="recovery-identity">
+              <BackupMark item={detail} />
+              <div className="grow min-w-0">
+                <strong className="break">{detail.app}</strong>
+                <p className="muted text-xs num">{dateTime(detail.time, true)}</p>
+              </div>
+              <Pill tone={detail.action === 'copy' ? 'good' : 'brand'}>
+                {labels[detail.action] || detail.action}
+              </Pill>
+              {detail.status !== 'ready' && <Pill tone="warn">待校验</Pill>}
+            </div>
             <div className="kv-list">
               {[
-                ['应用', detail.app],
-                ['类型', labels[detail.action] + ' · ' + itemLabels[detail.kind]],
-                ['时间', dateTime(detail.time, true)],
+                ['类型', itemLabels[detail.kind] || detail.kind],
+                ['内容', detail.files + ' 项' + (isReg(detail) ? '' : ' · ' + bytes(detail.bytes))],
                 ['原始位置', detail.source],
                 ['保管位置', detail.storage],
                 ['批次', detail.batch],
-                ['内容', detail.files + ' 项 · ' + bytes(detail.bytes)],
               ].map(([s, v]) => (
                 <div key={s}>
                   <small>{s}</small>
-                  <div className="break">{v}</div>
+                  <div className="break">{v || '—'}</div>
+                  {v && (s === '原始位置' || s === '保管位置') && (
+                    <IconButton label={'复制' + s} onClick={() => copyText(v)}>
+                      <Copy size={15} />
+                    </IconButton>
+                  )}
                 </div>
               ))}
             </div>

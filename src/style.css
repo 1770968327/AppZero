@@ -118,7 +118,6 @@
   --radius: 12px;
   --shell: var(--surface);
   --header-height: 86px;
-  --row-h: 63px;
   color-scheme: light;
 }
 :root[data-accent='blue'] {
@@ -311,9 +310,6 @@ kbd {
 }
 .muted {
   color: var(--muted);
-}
-.body-text {
-  color: var(--body);
 }
 .brand-text {
   color: var(--brand);
@@ -579,16 +575,15 @@ kbd {
   border-radius: 10px;
   pointer-events: none;
 }
-.nav-active:before {
-  content: '';
+.nav-track {
   position: absolute;
   left: 0;
-  top: 50%;
+  top: calc(50% - 9px);
   width: 3px;
   height: 18px;
   background: var(--action);
   border-radius: 0 4px 4px 0;
-  transform: translateY(-50%);
+  pointer-events: none;
 }
 .live-dot {
   display: inline-block;
@@ -1593,7 +1588,9 @@ svg {
 .modal-holder {
   position: fixed;
   inset: 0;
-  z-index: 56;
+  /* Radix appends each backdrop followed by its panel. Keep each pair
+     together in paint order so the next backdrop also covers this panel. */
+  z-index: 55;
   pointer-events: none;
   padding: 26px;
 }
@@ -1767,35 +1764,65 @@ body:has(.confirmation) .toast {
 }
 .toast {
   position: fixed;
-  bottom: 26px;
-  left: 50%;
-  translate: -50% 0;
+  --notice-start: calc(var(--side) + var(--pad) + 8px);
+  --notice-end: 224px;
+  --notice-offset: 0px;
+  --notice-boundary: calc(var(--notice-start) + var(--notice-offset));
+  top: max(1px, calc((var(--bar) - 31px) / 2));
+  inset-inline: var(--notice-boundary) var(--notice-end);
+  margin-inline: auto;
   z-index: 250;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: 70%;
+  width: max-content;
+  max-width: calc(100vw - var(--notice-boundary) - var(--notice-end));
   pointer-events: auto;
-  background: #192139;
   color: #fff;
-  line-height: 1.6;
-  font-size: calc(13px * var(--az-scale));
-  padding: 11px 14px;
-  border-radius: 11px;
-  box-shadow: 0 5px 28px #13193538;
+  line-height: 1.42;
+  font-size: calc(12px * var(--az-scale));
   overflow-wrap: anywhere;
 }
-.toast > svg {
+.notice-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px 3px 11px;
+  border: 1px solid #ffffff20;
+  border-radius: 17px;
+  background: linear-gradient(140deg, #272e49, #14192b);
+  box-shadow:
+    0 8px 24px #10172e30,
+    0 2px 5px #10172e14,
+    inset 0 1px 0 #ffffff12;
+}
+body:has(.titlebar .pill) .toast {
+  --notice-start: calc(var(--side) + var(--pad) + 80px);
+}
+body:has(.live-indicator) .toast {
+  --notice-offset: 126px;
+}
+body:has(.toast) .activity-capsule:not([data-watching]) {
+  visibility: hidden;
+}
+body:has(.toast) .activity-capsule[data-watching] {
+  justify-self: start;
+}
+.notice-content > svg {
   color: #44e2b8;
 }
-.toast.error-toast > svg {
+.toast.error-toast .notice-content > svg {
   color: #ffa287;
 }
 .toast button {
   display: grid;
   place-items: center;
-  width: 20px;
-  opacity: 0.7;
+  width: 23px;
+  height: 23px;
+  flex: none;
+  border-radius: 50%;
+  background: #ffffff10;
+  color: #edeffd;
+}
+.toast button:hover {
+  background: #ffffff24;
 }
 .toast span {
   max-height: 24vh;
@@ -1979,6 +2006,8 @@ body:has(.confirmation) .toast {
   :where(:not(.game-tile[data-tilting] *))::before,
   :where(:not(.game-tile[data-tilting] *))::after {
     animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
@@ -1988,8 +2017,11 @@ body:has(.confirmation) .toast {
 .motion-off *::before,
 .motion-off *::after {
   animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
+  transition-delay: 0s !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
 }
 
 .detail-brand {

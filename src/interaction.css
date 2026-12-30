@@ -1,0 +1,473 @@
+/* Motion and material for the desktop shell. Keep virtual rows and window controls in place. */
+:root {
+  --ease-out: cubic-bezier(0.18, 0.78, 0.25, 1);
+  --ease-bounce: cubic-bezier(0.24, 1.64, 0.38, 1);
+  --aqua: #0ac4df;
+  --edge: color-mix(in srgb, var(--brand) 18%, var(--line));
+  --wash: color-mix(in srgb, var(--brand) 5%, transparent);
+  --highlight: #fff9;
+  --paper-shadow: 0 1px 2px #16246005, 0 8px 22px #16246007;
+}
+:root.dark {
+  --highlight: #ffffff15;
+  --paper-shadow: 0 1px 2px #0002, 0 8px 22px #04071416;
+}
+.app-shell {
+  background: radial-gradient(ellipse 88% 26% at 40% -12%, var(--wash), transparent), var(--shell);
+}
+.sidebar {
+  background:
+    radial-gradient(100% 25% at 48% -6%, color-mix(in srgb, var(--shade) 17%, transparent), transparent),
+    linear-gradient(180deg, var(--nav), color-mix(in srgb, var(--nav) 75%, var(--surface)) 55%, var(--nav));
+  border-inline-end-color: color-mix(in srgb, var(--line) 88%, var(--shade));
+}
+.logo-brand {
+  --zero-end: var(--brand);
+}
+.nav-group {
+  letter-spacing: 0.06em;
+}
+.nav-active {
+  background: linear-gradient(
+    98deg,
+    color-mix(in srgb, var(--shade) 20%, var(--nav-active)),
+    var(--nav-active) 75%
+  );
+  box-shadow:
+    inset 0 1px var(--highlight),
+    inset 0 0 0 1px color-mix(in srgb, var(--brand) 8%, transparent);
+  border-radius: 12px;
+}
+.nav-track {
+  width: 3px;
+  border-radius: 6px;
+  background: linear-gradient(var(--aqua) -40%, var(--action) 75%);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--brand) 35%, transparent);
+}
+.nav-btn[aria-current] > svg {
+  color: var(--brand);
+  stroke-width: 2.15;
+}
+.nav-btn:hover:not([aria-current]) {
+  color: var(--nav-ink);
+}
+.sidebar .version {
+  font-variant-numeric: tabular-nums;
+  color: var(--nav-text);
+}
+.titlebar .icon-btn {
+  color: var(--nav-text);
+}
+.titlebar .icon-btn:hover {
+  background-color: var(--tint);
+  color: var(--brand);
+}
+.section-tabs i,
+.tabs:not(.mini) button i {
+  background: linear-gradient(90deg, var(--brand) 20%, color-mix(in srgb, var(--brand) 52%, var(--aqua)));
+}
+.tabs.mini {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.tabs.mini button i {
+  box-shadow:
+    0 2px 5px #14255312,
+    inset 0 1px 0 var(--highlight);
+}
+.searchbox {
+  position: relative;
+  background: color-mix(in srgb, var(--light) 82%, var(--surface));
+}
+.searchbox:hover:not(:focus-within) {
+  border-color: var(--strong-line);
+}
+.searchbox:focus-within {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--brand) 11%, transparent),
+    var(--paper-shadow);
+}
+.searchbox input::placeholder {
+  color: var(--muted);
+}
+.menu {
+  border-radius: 13px;
+  border-color: var(--line);
+  box-shadow:
+    var(--float),
+    0 10px 32px #1118440a,
+    inset 0 1px 0 var(--highlight);
+}
+.menu-item {
+  border-radius: 8px;
+}
+.menu-item[data-highlighted]:not(.danger-text) {
+  background: var(--tint);
+}
+[data-slot='button'][data-variant='default'] {
+  background-image: linear-gradient(118deg, #ffffff12, transparent 65%);
+  box-shadow:
+    0 3px 8px color-mix(in srgb, var(--action) 15%, transparent),
+    inset 0 1px 0 #ffffff30,
+    inset 0 -1px 0 #11123a16;
+}
+[data-slot='button'][data-variant='default']:hover {
+  background:
+    linear-gradient(118deg, #ffffff12, transparent 65%), color-mix(in srgb, var(--action) 89%, #0d1840);
+  box-shadow:
+    0 5px 13px color-mix(in srgb, var(--action) 24%, transparent),
+    inset 0 1px 0 #ffffff30;
+}
+[data-slot='button'][data-variant='outline']:hover,
+.icon-btn.outlined:hover {
+  background: var(--faint);
+  border-color: var(--edge);
+}
+.icon-btn:focus-visible,
+.side-base .version:focus-visible,
+.menu-item:focus-visible,
+.table-foot button:focus-visible {
+  outline-offset: -2px;
+}
+[data-slot='checkbox'] {
+  border-radius: 5px;
+}
+.switch:not(:disabled) {
+  box-shadow: inset 0 1px 2px #14213d17;
+}
+.switch[data-state='checked'] {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--aqua) 25%, var(--action)), var(--action));
+}
+.empty-icon {
+  background: linear-gradient(150deg, var(--faint), var(--tint));
+  border-color: var(--edge);
+  box-shadow:
+    inset 0 1px 0 var(--highlight),
+    0 5px 14px var(--wash);
+  position: relative;
+}
+.empty-icon::after {
+  content: '';
+  width: 14px;
+  height: 16px;
+  clip-path: polygon(50% 0%, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
+  background: linear-gradient(135deg, var(--aqua) 35%, var(--brand));
+  position: absolute;
+  top: -5px;
+  right: -3px;
+}
+.modal:not(.game-drawer) {
+  background: linear-gradient(178deg, var(--wash), transparent 74px), var(--surface);
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 var(--highlight);
+}
+.modal:not(.game-drawer) .modal-head > .icon-btn {
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--light) 58%, transparent);
+}
+.modal:not(.game-drawer) .modal-head > .icon-btn:hover {
+  background: var(--tint);
+}
+.modal-holder ~ .scrim {
+  backdrop-filter: none;
+  background: #19204463;
+}
+.dark .modal-holder ~ .scrim {
+  background: #03071a99;
+}
+.modal-holder:has(~ .scrim) > .modal {
+  pointer-events: none !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.motion-off) .modal-holder:not(.at-side) > .modal {
+    transition:
+      scale 200ms var(--ease-out),
+      translate 200ms var(--ease-out);
+  }
+  :root:not(.motion-off) .modal-holder:not(.at-side):has(~ .scrim) > .modal {
+    scale: 0.978;
+    translate: 0 -4px;
+  }
+}
+.busy-box {
+  position: relative;
+  background: linear-gradient(132deg, var(--wash), transparent 60%), var(--surface);
+  border-color: var(--edge);
+}
+.busy-box .progress-rail > div {
+  background: linear-gradient(90deg, var(--aqua), var(--action));
+}
+@property --az-glint {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.motion-off) :is(.searchbox:focus-within, .busy-box)::after {
+    position: absolute;
+    content: '';
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1.5px;
+    pointer-events: none;
+    background: conic-gradient(
+      from var(--az-glint),
+      transparent 58%,
+      var(--brand) 77%,
+      var(--aqua) 86%,
+      var(--highlight) 90%,
+      transparent 96%
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: az-perimeter 940ms var(--ease-out) both;
+  }
+  :root:not(.motion-off) .busy-box::after {
+    animation: az-perimeter 2.6s linear 2;
+    opacity: 0;
+  }
+  :root:not(.motion-off) :is(.nav-btn > svg, .searchbox > svg, .menu-item svg, .modal-head > .icon-btn svg) {
+    transition:
+      translate 0.24s var(--ease-bounce),
+      rotate 0.32s var(--ease-bounce),
+      scale 0.25s var(--ease-bounce);
+  }
+  :root:not(.motion-off) .nav-btn:is(:hover, :focus-visible) > svg {
+    translate: 1px -1px;
+    scale: 1.1;
+  }
+  :root:not(.motion-off) .menu-item[data-highlighted] svg {
+    translate: 2px;
+  }
+  :root:not(.motion-off) .searchbox:focus-within > svg {
+    rotate: -12deg;
+    scale: 1.1;
+  }
+  :root:not(.motion-off) .modal-head > .icon-btn:hover svg {
+    rotate: 8deg;
+  }
+  :root:not(.motion-off) :is([data-slot='button'], .icon-btn, .clear-search, .toast button) {
+    transition-property: color, background-color, box-shadow, border-color, opacity, scale;
+    transition-duration: 150ms, 150ms, 180ms, 150ms, 120ms, 310ms;
+    transition-timing-function: ease, ease, ease, ease, ease, var(--ease-bounce);
+  }
+  :root:not(.motion-off) :is([data-slot='button'], .icon-btn, .clear-search, .toast button):active:enabled {
+    scale: 0.963 0.914;
+    transition-duration: 70ms;
+    transition-timing-function: ease-out;
+  }
+  :root:not(.motion-off) .switch > span {
+    transition:
+      transform 305ms cubic-bezier(0.2, 1.42, 0.35, 1),
+      scale 225ms var(--ease-bounce);
+  }
+  :root:not(.motion-off) .switch:active:enabled > span {
+    scale: 1.23 0.88;
+  }
+  :root:not(.motion-off) [data-slot='checkbox'] {
+    transition:
+      scale 230ms var(--ease-bounce),
+      background-color 120ms;
+  }
+  :root:not(.motion-off) [data-slot='checkbox']:enabled:active {
+    scale: 0.86;
+    transition-duration: 70ms;
+  }
+  :root:not(.motion-off) .notice-content > span {
+    animation: text-settle 150ms var(--ease-out);
+  }
+  .logo-brand[data-arriving] .brand-word {
+    animation: text-settle 350ms 225ms var(--ease-out) backwards;
+  }
+}
+@keyframes az-perimeter {
+  0% {
+    --az-glint: 0deg;
+    opacity: 0;
+  }
+  20%,
+  70% {
+    opacity: 0.95;
+  }
+  100% {
+    --az-glint: 360deg;
+    opacity: 0;
+  }
+}
+@keyframes text-settle {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.page-area {
+  isolation: isolate;
+}
+.page[inert] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.page:focus-visible {
+  outline: none;
+}
+.page:focus-visible .page-heading h1 {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.window-activity {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 100%;
+  flex: 1;
+}
+.activity-capsule {
+  padding-inline: 10px;
+  height: min(28px, calc(var(--bar) - 3px));
+  display: flex;
+  align-items: center;
+  color: var(--brand);
+  background: var(--faint);
+  border: 1px solid var(--edge);
+  border-radius: 30px;
+  white-space: nowrap;
+}
+.activity-capsule[data-watching] {
+  color: var(--good);
+  background: var(--good-bg);
+  border-color: color-mix(in srgb, currentColor 20%, transparent);
+}
+.activity-capsule:not([data-watching]) {
+  pointer-events: none;
+}
+.activity-capsule button {
+  height: 100%;
+}
+.activity-read {
+  display: flex;
+  gap: 3px;
+  font-size: calc(12px * var(--az-scale));
+  align-items: center;
+}
+.liquid-mark {
+  flex: none;
+  width: 40px;
+  height: 16px;
+  pointer-events: none;
+}
+.brand-sky > .liquid-mark.intro {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.motion-off) .liquid-mark.intro {
+    animation: liquid-arrival 475ms ease-out both;
+  }
+  .liquid-a {
+    --pool-start: -34px;
+  }
+  .liquid-b {
+    --pool-start: 34px;
+  }
+  :root:not(.motion-off) .liquid-mark .liquid-a,
+  :root:not(.motion-off) .liquid-mark .liquid-b {
+    animation: liquid-join 1.65s ease-in-out infinite;
+  }
+  :root:not(.motion-off) .liquid-mark.intro .liquid-a,
+  :root:not(.motion-off) .liquid-mark.intro .liquid-b {
+    animation: liquid-merge 370ms cubic-bezier(0.42, 0.04, 0.32, 1) both;
+  }
+}
+@keyframes liquid-merge {
+  from {
+    transform: translateX(var(--pool-start));
+  }
+  65% {
+    transform: translateX(calc(0.52 * var(--pool-start)));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes liquid-join {
+  0%,
+  100% {
+    transform: translateX(var(--pool-start));
+  }
+  44%,
+  56% {
+    transform: translateX(0);
+  }
+}
+@keyframes liquid-arrival {
+  0% {
+    opacity: 0.65;
+  }
+  14%,
+  66% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Small, local effects. Never filter or measure the virtualized table itself. */
+.toast[inert] {
+  pointer-events: none;
+}
+.notice-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.notice-particles i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--brand);
+  box-shadow: 0 0 5px currentColor;
+  opacity: 0;
+  animation: notice-dust 235ms ease-out both;
+}
+.notice-particles i:nth-child(3n) {
+  background: #4cddce;
+}
+.notice-particles i:nth-child(3n + 1) {
+  background: var(--shade);
+  width: 3px;
+  height: 3px;
+}
+.toast[data-dissolve] .notice-content {
+  animation: dissolve-message 215ms var(--ease-out) both;
+}
+@keyframes dissolve-message {
+  from {
+    clip-path: inset(-28px -28px -28px -28px round 24px);
+  }
+  to {
+    clip-path: inset(0 0 0 100% round 24px);
+    opacity: 0;
+  }
+}
+@keyframes notice-dust {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), calc(-1 * var(--rise))) scale(0.23);
+  }
+}

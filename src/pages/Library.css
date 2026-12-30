@@ -1,0 +1,218 @@
+/* Keep virtual rows fixed. Only the first column moves to make room for multi-select. */
+.page[data-page='library'] .data-table {
+  --pick-space: clamp(24px, 2.4vw, 29px);
+  background: var(--surface);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--ink) 3%, transparent);
+}
+.page[data-page='library'] .data-table.selecting {
+  border-color: color-mix(in srgb, var(--shade) 52%, var(--line));
+}
+.page[data-page='library'] .list-header {
+  background: linear-gradient(100deg, var(--faint), var(--light) 64%);
+}
+.page[data-page='library'] .selecting .list-header {
+  background: var(--tint);
+}
+.page[data-page='library'] .column-label button.sorted {
+  font-weight: 620;
+  color: var(--brand);
+}
+.page[data-page='library'] :is(.app-ident, .column-label:first-child) {
+  position: relative;
+}
+.page[data-page='library'] :is(.app-ident, .column-label:first-child) > [role='checkbox'] {
+  position: absolute;
+  left: 0;
+  z-index: 1;
+}
+.page[data-page='library'] .selecting :is(.app-ident, .column-label:first-child) > :not([role='checkbox']) {
+  transform: translateX(var(--pick-space));
+}
+.page[data-page='library'] .selecting .app-label {
+  margin-right: var(--pick-space);
+}
+.page[data-page='library'] .selecting .app-actions {
+  justify-content: center;
+}
+.page[data-page='library'] .app-row::before {
+  content: '';
+  position: absolute;
+  inset: 15% auto 15% 0;
+  width: 3px;
+  border-radius: 0 8px 8px 0;
+  background: var(--shade);
+  pointer-events: none;
+  scale: 1 0;
+}
+.page[data-page='library'] .app-row:is(:focus-within, .checked)::before {
+  scale: 1;
+}
+.page[data-page='library'] .app-row.checked::before {
+  background: linear-gradient(var(--shade), var(--action));
+}
+.page[data-page='library'] .app-row.checked {
+  background: linear-gradient(105deg, var(--tint), var(--faint) 64%);
+  box-shadow: none;
+}
+.page[data-page='library'] .app-row.checked:is(:hover, :focus-within) {
+  background: var(--tint);
+}
+.page[data-page='library'] .app-row.checked .app-label strong {
+  color: var(--nav-ink);
+}
+.page[data-page='library'] .size-bar > div {
+  transform-origin: left;
+  opacity: 0.78;
+}
+.page[data-page='library'] .app-row:is(:hover, :focus-within, .checked) .size-bar > div {
+  opacity: 1;
+}
+.page[data-page='library'] .batch-bar {
+  font-variant-numeric: tabular-nums;
+}
+.page[data-page='library'] .batch-bar b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6em;
+  padding-inline: 0.3em;
+  line-height: 1.6;
+  background: var(--tint);
+  border-radius: 8px;
+}
+.page[data-page='library'] .batch-bar .inline-link:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.page[data-page='monitor'] .trace-signal {
+  width: 84px;
+  height: 21px;
+  margin-inline-start: 5px;
+  fill: none;
+  stroke: var(--good);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+.page[data-page='monitor'] .trace-history:has(.pill.warn) .small-mark {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+:is(.page[data-page='monitor'], .trace-modal) .event-row > small {
+  width: max(59px, 4.8em);
+}
+:is(.page[data-page='monitor'], .trace-modal) .event-row > span:nth-child(2) {
+  flex: none;
+  width: max(41px, 3.2em);
+  white-space: nowrap;
+}
+:is(.page[data-page='monitor'], .trace-modal) .event-row:focus-within,
+.az-families .tool-row.is-picked {
+  background: var(--faint);
+  box-shadow: inset 3px 0 var(--shade);
+}
+:is(.page[data-page='monitor'], .trace-modal) .event-row > button.grow:is(:hover, :focus-visible) {
+  color: var(--brand);
+}
+.trace-modal .tracked-apps > div:has([aria-checked='true']) {
+  color: var(--brand);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.motion-off) .page[data-page='library'] .data-table {
+    transition: border-color 180ms;
+  }
+  :root:not(.motion-off)
+    .page[data-page='library']
+    :is(.app-ident, .column-label:first-child)
+    > :not([role='checkbox']) {
+    transition:
+      transform 190ms var(--ease-out),
+      translate 270ms var(--ease-bounce),
+      scale 240ms var(--ease-out);
+  }
+  :root:not(.motion-off) .page[data-page='library'] .data-table:not(.selecting) .app-ident > .app-label {
+    transition:
+      transform 190ms var(--ease-out),
+      margin-right 0s 190ms;
+  }
+  :root:not(.motion-off) .page[data-page='library'] .column-label button.sorted svg {
+    animation: library-sort-in 240ms var(--ease-bounce);
+  }
+  :root:not(.motion-off) .page[data-page='library'] .app-row::before {
+    transition: scale 230ms var(--ease-bounce);
+  }
+  :root:not(.motion-off) .page[data-page='library'] .size-bar > div {
+    transition:
+      transform 260ms var(--ease-out),
+      opacity 150ms;
+  }
+  :root:not(.motion-off) .page[data-page='library'] .row-primary {
+    transition:
+      scale 220ms var(--ease-bounce),
+      color 125ms,
+      background-color 125ms,
+      border-color 125ms;
+  }
+  :root:not(.motion-off) .page[data-page='library'] .row-primary:active {
+    scale: 0.95;
+    transition-duration: 75ms;
+  }
+  :root:not(.motion-off) :is(.trace-history, .az-families .tool-row) :is(.app-glyph, .small-mark),
+  :root:not(.motion-off) .trace-history > svg {
+    transition:
+      translate 270ms var(--ease-bounce),
+      scale 240ms var(--ease-out);
+  }
+  :root:not(.motion-off)
+    :is(.page[data-page='library'] .app-row, .trace-history, .az-families .tool-row):is(:hover, :focus-within)
+    :is(.app-glyph, .bin-mark, .small-mark) {
+    translate: 0 -1.5px;
+    scale: 1.05;
+  }
+  :root:not(.motion-off) .trace-history:is(:hover, :focus-visible) > svg {
+    translate: 3px;
+  }
+  :root:not(.motion-off) .page[data-page='library'] .batch-bar {
+    animation: library-batch-in 235ms var(--ease-out);
+  }
+  :root:not(.motion-off) .page[data-page='library'] .batch-bar b {
+    animation: library-total-in 285ms var(--ease-bounce);
+  }
+  :root:not(.motion-off) .page[data-page='library'] .table-foot {
+    animation: library-foot-in 165ms var(--ease-out);
+  }
+  :root:not(.motion-off) .page[data-page='monitor'] .trace-signal path {
+    animation: trace-draw 560ms var(--ease-out);
+  }
+}
+@keyframes library-sort-in {
+  from {
+    translate: 0 2px;
+    scale: 0.65;
+  }
+}
+@keyframes library-batch-in {
+  from {
+    translate: 0 8px;
+    opacity: 0.36;
+  }
+}
+@keyframes library-total-in {
+  from {
+    scale: 1.08 0.78;
+  }
+}
+@keyframes library-foot-in {
+  from {
+    opacity: 0.35;
+  }
+}
+@keyframes trace-draw {
+  from {
+    stroke-dasharray: 0 100;
+  }
+  to {
+    stroke-dasharray: 100 100;
+  }
+}

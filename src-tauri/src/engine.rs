@@ -268,9 +268,10 @@ impl Engine {
         };
         self.db.sync(kind, &mut apps)?;
         let mut list = self.catalog.lock().unwrap();
+        let response = serde_json::to_value(&apps)?;
         list.retain(|a| a.kind != kind);
-        list.extend_from_slice(&apps);
-        Ok(serde_json::to_value(apps)?)
+        list.extend(apps);
+        Ok(response)
     }
     fn show_profiles(&self, files: Vec<String>) -> Result<Value> {
         ensure!(files.len() <= 1600, "配置数量过多，请缩小范围");

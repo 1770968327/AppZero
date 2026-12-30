@@ -1,0 +1,417 @@
+/* The meter covers file bytes only. Registry entries are counted separately. */
+.vault-summary.recovery-summary {
+  --isolate: var(--brand);
+  --copy: var(--good);
+  --disable: var(--muted);
+  border-color: var(--edge);
+  gap: 13px;
+  padding-block: 14px;
+}
+:root[data-accent='lake'] .recovery-summary {
+  --copy: color-mix(in srgb, #7d84ff 75%, var(--ink));
+}
+.recovery-stack {
+  position: relative;
+  flex: none;
+  width: 48px;
+  margin-inline: 3px 9px;
+}
+.recovery-stack::before,
+.recovery-stack::after,
+.recovery-stack .vault-mark {
+  border-radius: 14px;
+  box-shadow:
+    0 5px 13px color-mix(in srgb, var(--action) 16%, transparent),
+    inset 0 1px 1px #ffffff66;
+}
+.recovery-stack::before,
+.recovery-stack::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--shade);
+  transform: translate(5px, -2px) rotate(9deg);
+}
+.recovery-stack::before {
+  background: color-mix(in srgb, var(--aqua) 58%, var(--surface));
+  transform: translate(9px, -4px) rotate(15deg);
+}
+.recovery-stack .vault-mark {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--aqua) 55%, var(--action)), var(--action) 75%);
+}
+.recovery-total {
+  flex: 1;
+  min-width: 0;
+}
+.recovery-total .row {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.recovery-total h2 {
+  white-space: nowrap;
+}
+.recovery-meter {
+  display: flex;
+  height: 5px;
+  margin: 7px 0 5px;
+  max-width: 340px;
+  border-radius: 5px;
+  overflow: hidden;
+  transform-origin: left;
+}
+.recovery-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 15px;
+  color: var(--body);
+  font-size: var(--text-xs);
+}
+.recovery-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.recovery-legend span::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.recovery-legend span:first-child::before,
+.recovery-meter i:first-child {
+  background: var(--isolate);
+}
+.recovery-legend span:nth-child(2)::before,
+.recovery-meter i:nth-child(2) {
+  background: var(--copy);
+}
+.recovery-legend span:nth-child(3)::before,
+.recovery-meter i:nth-child(3) {
+  background: var(--disable);
+}
+.recovery-summary .recovery-review[data-slot] {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 24%, transparent);
+  background: var(--warn-bg);
+}
+.recovery-columns,
+.recovery-list {
+  scrollbar-gutter: stable;
+}
+.recovery-columns {
+  overflow: hidden;
+}
+.recovery-list .tool-row:focus-within {
+  background: var(--hover);
+}
+.recovery-list .tool-row.is-picked {
+  background: linear-gradient(100deg, var(--tint), var(--faint) 60%);
+  box-shadow: inset 3px 0 var(--brand);
+}
+.recovery-list .is-picked strong {
+  color: var(--nav-ink);
+}
+.recovery-list .tool-row button.grow {
+  border-radius: 7px;
+}
+:is(.recovery-list, .recovery-identity) .small-mark[data-action='copy'] {
+  background: var(--good-bg);
+  color: var(--good);
+}
+:is(.recovery-list, .recovery-identity) .small-mark[data-action='disable'] {
+  background: var(--light);
+  color: var(--body);
+}
+:is(.recovery-columns, .recovery-list) .vault-date {
+  width: calc(98px * var(--az-scale));
+}
+.recovery-list .vault-date span {
+  display: block;
+}
+:is(.recovery-columns, .recovery-list) .vault-size {
+  width: calc(74px * var(--az-scale));
+}
+.recovery-foot {
+  flex: none;
+  min-height: 61px;
+  display: grid;
+}
+.recovery-foot .action-line {
+  padding: 6px 12px;
+  margin: 6px 0;
+  min-height: 0;
+  background: linear-gradient(95deg, var(--faint), var(--wash));
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+.recovery-foot .action-line strong {
+  color: var(--nav-ink);
+}
+.recovery-foot .action-line b {
+  display: inline-block;
+}
+.recovery-foot .action-line .inline-link {
+  white-space: nowrap;
+}
+
+/* Join day groups using the actual virtual row height, including at 18 px. */
+.recovery-timeline .timeline-row {
+  outline-offset: -2px;
+}
+.recovery-timeline .timeline-row:is(:hover, :focus-visible) {
+  background: linear-gradient(95deg, var(--faint), var(--hover));
+}
+.recovery-timeline .date-stamp {
+  width: calc(90px * var(--az-scale));
+  white-space: nowrap;
+}
+.recovery-timeline .date-stamp b {
+  color: var(--nav-ink);
+}
+.recovery-timeline .timeline-row:not(.new-day, :hover, :focus-visible) .date-stamp b {
+  color: var(--muted);
+  font-weight: 400;
+}
+.recovery-track {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  flex: none;
+}
+.recovery-track::before,
+.recovery-track::after {
+  content: '';
+  position: absolute;
+  width: 1px;
+  height: calc(50% - 20px);
+  background: var(--edge);
+  top: 0;
+}
+.recovery-track::after {
+  top: auto;
+  bottom: 0;
+}
+.new-day .recovery-track::before,
+.last-of-day .recovery-track::after,
+:is(.recovery-track, .recovery-identity) .timeline-icon::before,
+:is(.recovery-track, .recovery-identity) .timeline-icon::after {
+  display: none;
+}
+.recovery-timeline .timeline-row > svg {
+  color: var(--muted);
+  flex: none;
+}
+.recovery-timeline .timeline-row:is(:hover, :focus-visible) > svg {
+  color: var(--brand);
+}
+.recovery-history-foot strong {
+  flex: none;
+  margin-left: auto;
+  color: var(--nav-ink);
+}
+.recovery-paging {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.recovery-event .modal-body p {
+  white-space: pre-wrap;
+  color: var(--body);
+}
+.recovery-event .modal-body {
+  display: flex;
+  overflow: hidden;
+}
+.recovery-event .modal-body > div {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  outline-offset: -2px;
+}
+
+/* The vault, event history and migration ledger share the same detail hierarchy. */
+.recovery-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(118deg, var(--faint), var(--wash));
+  padding: 14px;
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  margin-block-end: 12px;
+}
+.recovery-identity strong {
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+.recovery-record .kv-list > div {
+  grid-template-columns: calc(63px * var(--az-scale)) minmax(0, 1fr) 30px;
+  align-items: center;
+  padding: 8px 3px;
+}
+.recovery-record .kv-list .icon-btn {
+  width: 30px;
+  height: 30px;
+}
+.recovery-pending .process-row .bar small {
+  flex: none;
+}
+.recovery-pending .process-row p {
+  margin-top: 6px;
+  font-size: var(--text-xs);
+}
+.recovery-log .azt-bulk {
+  flex-wrap: wrap;
+  padding-block: 6px;
+  row-gap: 5px;
+  overflow: visible;
+}
+.recovery-log .azt-bulk select {
+  height: 34px;
+  padding-block: 2px;
+  color: var(--body);
+}
+.recovery-log .azt-text {
+  border-radius: 5px;
+}
+.recovery-log .azt-text .num {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.recovery-log .azt-text .row svg {
+  flex: none;
+  color: var(--brand);
+}
+
+@media (max-width: 1010px) {
+  .vault-summary.recovery-summary {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .recovery-legend {
+    column-gap: 9px;
+  }
+  .recovery-foot .action-line {
+    gap: 6px;
+    padding-inline: 7px;
+  }
+  .recovery-list .tool-row button.grow {
+    gap: 7px;
+  }
+  :is(.recovery-columns, .recovery-list) .vault-date {
+    width: calc(80px * var(--az-scale));
+  }
+  :is(.recovery-columns, .recovery-list) .vault-size {
+    width: calc(64px * var(--az-scale));
+  }
+  .large-text .recovery-list .tool-row .row:has(.pill.warn) small {
+    display: none;
+  }
+  .recovery-filters .tabs:not(.mini) {
+    overflow: auto hidden;
+  }
+  .recovery-filters .searchbox {
+    flex: none;
+  }
+}
+@media (max-height: 655px) {
+  .vault-summary.recovery-summary {
+    padding-block: 8px;
+  }
+  .recovery-meter {
+    margin: 4px 0;
+    height: 4px;
+  }
+  .recovery-foot {
+    min-height: 49px;
+  }
+  .recovery-foot .action-line {
+    margin: 3px 0;
+    padding-block: 4px;
+  }
+  .recovery-log.modal .note {
+    padding-block: 6px;
+    line-height: 1.5;
+  }
+  .recovery-log.modal .modal-head {
+    padding-block: 10px;
+  }
+  .recovery-log.modal .modal-foot {
+    padding-block: 9px;
+  }
+}
+@media (max-height: 530px) {
+  .page[data-page='vault'] .recovery-summary {
+    margin-bottom: 0;
+  }
+  .page[data-page='vault'] .recovery-columns {
+    height: 32px;
+  }
+  .page[data-page='vault'] .empty,
+  .recovery-log.modal .empty {
+    min-height: 0;
+    gap: 4px;
+    padding-block: 3px;
+  }
+  .page[data-page='vault'] .empty p {
+    margin-bottom: 0;
+    line-height: 1.5;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.motion-off) .recovery-stack::before,
+  :root:not(.motion-off) .recovery-stack::after,
+  :root:not(.motion-off) .recovery-stack .vault-mark {
+    transition: transform 365ms cubic-bezier(0.22, 1.42, 0.4, 1);
+  }
+  :root:not(.motion-off) .recovery-summary:is(:hover, :focus-within) .recovery-stack::before {
+    transform: translate(12px, -5px) rotate(23deg);
+  }
+  :root:not(.motion-off) .recovery-summary:is(:hover, :focus-within) .recovery-stack::after {
+    transform: translate(6px, -3px) rotate(10deg);
+  }
+  :root:not(.motion-off) .recovery-summary:is(:hover, :focus-within) .vault-mark {
+    transform: translate(-3px, 1px) rotate(-5deg);
+  }
+  :root:not(.motion-off) .recovery-meter {
+    animation: recovery-fill 360ms var(--ease-out);
+  }
+  :root:not(.motion-off) .recovery-foot b,
+  :root:not(.motion-off) .recovery-record .recovery-identity {
+    animation: recovery-unfold 265ms var(--ease-out);
+  }
+  :root:not(.motion-off) .recovery-list .small-mark svg,
+  :root:not(.motion-off) .recovery-timeline .timeline-icon svg,
+  :root:not(.motion-off) .recovery-timeline .timeline-row > svg,
+  :root:not(.motion-off) .recovery-log .azt-text .row svg {
+    transition: transform 270ms var(--ease-bounce);
+  }
+  :root:not(.motion-off) .recovery-list .tool-row:is(:hover, :focus-within) .small-mark svg,
+  :root:not(.motion-off) .recovery-timeline .timeline-row:is(:hover, :focus-visible) .timeline-icon svg {
+    transform: translateY(-1px) scale(1.11);
+  }
+  :root:not(.motion-off) .recovery-timeline .timeline-row:is(:hover, :focus-visible) > svg,
+  :root:not(.motion-off) .recovery-log .azt-text:is(:hover, :focus-visible) .row svg {
+    transform: translateX(3px);
+  }
+}
+@keyframes recovery-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes recovery-unfold {
+  from {
+    opacity: 0.5;
+    transform: perspective(640px) translateY(4px) rotateX(-12deg);
+  }
+}

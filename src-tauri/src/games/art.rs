@@ -375,26 +375,59 @@ pub(super) fn invalidate(db: &Db, id: &str) {
     }
 }
 
-pub(super) fn load(sys: &System, db: &Db, game: &Game, hero: bool) -> Result<Value> {
+// Always resolve the current source first. A cached poster may be replaced
+// outside the app, or a custom cover can supersede it between visits.
+fn response(pic: Picture, known: &str) -> Value {
+    let tag = format!(
+        "{}:{}:{}:{}:{}:{}",
+        digest(pic.src.as_bytes()),
+        pic.width,
+        pic.height,
+        pic.icon,
+        pic.layout,
+        pic.source
+    );
+    if known == tag {
+        return json!("unchanged");
+    }
+    let mut result = json!(pic);
+    result["cacheTag"] = Value::String(tag);
+    result
+}
+
+pub(super) fn load(sys: &System, db: &Db, game: &Game, hero: bool, known: &str) -> Result<Value> {
     if !hero
         && game.prefs.cover
         && let Some(src) = db.get::<String>("game-art", &game.id)?
         && let Some(pic) = Picture::custom(src)
     {
-        return Ok(json!(pic));
+        return Ok(response(pic, known));
     }
     let local = local(sys, db, game, hero);
     if local.as_ref().is_none_or(|p| !p.full_cover() && !hero)
         && let Ok(Some(pic)) = db.get::<Picture>("game-cache", &format!("online-{hero}-{}", game.id))
     {
-        return Ok(json!(pic));
+        return Ok(response(pic, known));
     }
-    Ok(json!(local))
+    Ok(local.map_or(Value::Null, |pic| response(pic, known)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn cached_pictures_match_both_content_and_display_metadata() {
+        let mut pic = Picture::new("cover-a".into(), 300, 450, "Steam");
+        let first = response(pic.clone(), "");
+        let tag = first["cacheTag"].as_str().unwrap();
+        assert_eq!(response(pic.clone(), tag), "unchanged");
+        pic.source = "自选封面".into();
+        assert_eq!(response(pic.clone(), tag)["source"], "自选封面");
+        pic.source = "Steam".into();
+        pic.src = "cover-b".into();
+        assert_eq!(response(pic, tag)["src"], "cover-b");
+    }
+
     #[test]
     fn read_sizes_and_reject_invalid_headers() {
         assert_eq!(

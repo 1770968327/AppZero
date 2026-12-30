@@ -1,0 +1,78 @@
+/* The two reflective edges are narrow compositor layers, independent of the page. */
+html[data-app-mirror] {
+  --mirror-time: 420ms;
+  --mirror-ease: cubic-bezier(0.29, 0.72, 0.2, 1);
+}
+html[data-app-mirror='capturing'] *,
+html[data-app-mirror='capturing'] *::before,
+html[data-app-mirror='capturing'] *::after {
+  transition-duration: 0s !important;
+}
+html[data-app-mirror]::view-transition {
+  pointer-events: none;
+}
+html[data-app-mirror]::view-transition-group(*) {
+  animation-duration: var(--mirror-time);
+  animation-timing-function: var(--mirror-ease);
+}
+html[data-app-mirror]::view-transition-old(root),
+html[data-app-mirror]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+html[data-app-mirror]::view-transition-new(root) {
+  animation: mirror-open var(--mirror-time) var(--mirror-ease) both;
+}
+@keyframes mirror-open {
+  from {
+    clip-path: inset(0 calc(100% - var(--mirror-origin)) 0 var(--mirror-origin));
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.az-facet {
+  position: fixed;
+  left: calc(var(--mirror-origin) - 50px);
+  top: 0;
+  width: 100px;
+  height: 100vh;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #afeaff33 35%,
+    #fff8 49%,
+    #ffffffe0 50%,
+    #fff4 51%,
+    #a4bcff22 62%,
+    transparent
+  );
+}
+.az-facet-left {
+  view-transition-name: az-mirror-left;
+}
+.az-facet-right {
+  view-transition-name: az-mirror-right;
+}
+html[data-app-mirror]::view-transition-new(az-mirror-left) {
+  --delta: calc(0px - var(--mirror-origin));
+  animation: mirror-silver var(--mirror-time) var(--mirror-ease) both;
+}
+html[data-app-mirror]::view-transition-new(az-mirror-right) {
+  --delta: calc(100vw - var(--mirror-origin));
+  animation: mirror-silver var(--mirror-time) var(--mirror-ease) both;
+}
+@keyframes mirror-silver {
+  from {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.86;
+  }
+  to {
+    transform: translateX(var(--delta));
+    opacity: 0;
+  }
+}

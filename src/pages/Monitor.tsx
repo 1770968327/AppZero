@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo, useDeferredValue } from 'react'
 import { AnimatePresence } from 'motion/react'
 import {
   FlaskConical,
@@ -60,7 +60,7 @@ import {
   useAZ,
 } from '@/lib/state'
 import { pick } from '@/lib/api'
-import { dateTime, duration, leaf, locked, matches } from '@/lib/utils'
+import { dateTime, duration, leaf, locked, matches, searchTerms } from '@/lib/utils'
 import { useResource } from '@/lib/useResource'
 import type { Trace } from '@/lib/types'
 
@@ -85,19 +85,28 @@ function Changes({ trace: t, live = false }: { trace: Trace; live?: boolean }) {
     [q, search] = useState('')
   const [segment, period] = useState(-1)
   const range = t.segments?.[segment]
-  const rows = t.changes
-    .map((e, index) => ({ ...e, index }))
-    .filter(
-      (e) =>
-        (!range || (e.time >= range.start && e.time <= range.end)) &&
-        (category === 'all' ||
-          e.kind === category ||
-          (category === 'registry' && e.kind === 'value') ||
-          (category === 'other' && !e.app) ||
-          (category === 'related' && e.app)) &&
-        matches(q, e.path, ops[e.op] || e.op, t.apps.find((a) => a.id === e.app)?.name || ''),
-    )
-    .reverse()
+  const query = useDeferredValue(q.trim())
+  const appNames = useMemo(() => new Map(t.apps.map((a) => [a.id, a.name])), [t.apps])
+  // Keep the original event indices for virtual rows, including when a filter hides some events.
+  const rows = useMemo(() => {
+    const indices: number[] = []
+    const terms = searchTerms(query)
+    for (let i = t.changes.length - 1; i >= 0; i--) {
+      const e = t.changes[i]
+      if (range && (e.time < range.start || e.time > range.end)) continue
+      if (
+        category !== 'all' &&
+        e.kind !== category &&
+        !(category === 'registry' && e.kind === 'value') &&
+        !(category === 'other' && !e.app) &&
+        !(category === 'related' && e.app)
+      )
+        continue
+      if (terms.length && !matches(terms, e.path, ops[e.op] || e.op, appNames.get(e.app) || '')) continue
+      indices.push(i)
+    }
+    return indices
+  }, [t.changes, range, category, query, appNames])
   const options: [typeof category, string][] = [
     ['all', '全部'],
     ['file', '文件'],
@@ -131,24 +140,27 @@ function Changes({ trace: t, live = false }: { trace: Trace; live?: boolean }) {
         <VirtualList
           items={rows}
           height={47}
-          itemKey={(e) => String(e.index)}
-          reset={category + q + segment}
-          render={(e) => (
-            <div className="tool-row event-row">
-              <small className="muted num">{dateTime(e.time, true).slice(11)}</small>
-              <span>{kinds[e.kind]}</span>
-              <Pill tone={e.op === 'create' ? 'good' : e.op === 'remove' ? 'warn' : ''}>
-                {ops[e.op] || e.op}
-              </Pill>
-              <button className="ellipsis text-left grow" title={e.path} onClick={() => copyText(e.path)}>
-                {e.path}
-              </button>
-              {e.app && <Pill tone="brand">{t.apps.find((a) => a.id === e.app)?.name || '已关联'}</Pill>}
-              <IconButton label="复制路径" onClick={() => copyText(e.path)}>
-                <Copy size={14} />
-              </IconButton>
-            </div>
-          )}
+          itemKey={String}
+          reset={category + query + segment}
+          render={(index) => {
+            const e = t.changes[index]
+            return (
+              <div className="tool-row event-row">
+                <small className="muted num">{dateTime(e.time, true).slice(11)}</small>
+                <span>{kinds[e.kind]}</span>
+                <Pill tone={e.op === 'create' ? 'good' : e.op === 'remove' ? 'warn' : ''}>
+                  {ops[e.op] || e.op}
+                </Pill>
+                <button className="ellipsis text-left grow" title={e.path} onClick={() => copyText(e.path)}>
+                  {e.path}
+                </button>
+                {e.app && <Pill tone="brand">{appNames.get(e.app) || '已关联'}</Pill>}
+                <IconButton label="复制路径" onClick={() => copyText(e.path)}>
+                  <Copy size={14} />
+                </IconButton>
+              </div>
+            )
+          }}
         />
       ) : (
         <Empty
@@ -514,13 +526,17 @@ function TraceDetails({ t }: { t: Trace }) {
   )
 }
 
-function Active({ trace: t }: { trace: Trace }) {
-  const [now, update] = useState(Date.now()),
-    [coverage, show] = useState(false)
+function Elapsed({ start }: { start: number }) {
+  const [now, update] = useState(Date.now)
   useEffect(() => {
     const timer = window.setInterval(() => update(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [])
+  return <h2 className="num">{duration(now - start)}</h2>
+}
+
+function Active({ trace: t }: { trace: Trace }) {
+  const [coverage, show] = useState(false)
   const stop = async () => {
     if (
       t.pid &&
@@ -562,9 +578,16 @@ function Active({ trace: t }: { trace: Trace }) {
           <div className="row gap-2">
             <span className="live-dot" />
             <strong>{t.finished ? '安装进程已退出' : '正在跟踪'}</strong>
+            <svg className="trace-signal" viewBox="0 0 96 22" aria-hidden="true">
+              <path
+                key={t.total}
+                pathLength="100"
+                d="M1 11H21L25 7L30 16L36 2L42 20L47 11H61L65 8L70 14L73 11H95"
+              />
+            </svg>
           </div>
           <div className="row gap-5 mt-1">
-            <h2 className="num">{duration(now - t.start)}</h2>
+            <Elapsed start={t.start} />
             <span className="muted">
               <Count value={t.total} /> 条变化 · {t.roots.length} 个目录
             </span>
@@ -717,9 +740,9 @@ export default function Monitor() {
           itemKey={(t) => t.id}
           height={72}
           render={(t) => (
-            <button className="tool-row w-full text-left" onClick={() => openTrace(t.id)}>
+            <button className="tool-row trace-history w-full text-left" onClick={() => openTrace(t.id)}>
               <span className="small-mark">
-                <Activity />
+                {t.interrupted ? <TriangleAlert /> : t.trial ? <FlaskConical /> : <Activity />}
               </span>
               <div className="grow min-w-0">
                 <strong className="block ellipsis">{t.title}</strong>

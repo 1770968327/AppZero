@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   CalendarClock,
   Check,
   ChevronDown,
+  CircleAlert,
   Copy,
   ExternalLink,
   FolderOpen,
@@ -40,8 +41,9 @@ import {
 } from '@/components/common'
 import { ask, bump, copyText, fail, reveal, run, safe, showOutcome, toast, useAZ } from '@/lib/state'
 import { useResource } from '@/lib/useResource'
+import { useMotionEnabled } from '@/lib/appearance'
 import { pick } from '@/lib/api'
-import { cn, leaf, matches } from '@/lib/utils'
+import { cn, leaf, matches, searchTerms } from '@/lib/utils'
 import type { ComponentEntry as Row, Outcome } from '@/lib/types'
 
 type Scope = 'run' | 'task' | 'service'
@@ -56,6 +58,16 @@ const valid = (r: Row, action: Change) =>
     : action === 'disable'
       ? r.enabled
       : r.category !== 'task' || (r.source.startsWith('\\AppZero - ') && r.publisher === 'AppZero'))
+
+function ComponentStatus({ row }: { row: Row }) {
+  const active = row.enabled && (row.category !== 'service' || row.status === '正在运行')
+  return (
+    <Pill tone={active ? 'good' : ''}>
+      <i className="component-state-light" aria-hidden />
+      {row.status}
+    </Pill>
+  )
+}
 
 function NewStartup({ close, created }: { close: () => void; created: (s: Scope) => void }) {
   const [name, edit] = useState(''),
@@ -121,7 +133,7 @@ function NewStartup({ close, created }: { close: () => void; created: (s: Scope)
         </>
       }
     >
-      <div className="form-column">
+      <div className="form-column startup-form">
         <label>
           应用程序
           <div className="row gap-2">
@@ -183,7 +195,7 @@ function NewStartup({ close, created }: { close: () => void; created: (s: Scope)
             />
           </div>
         )}
-        <Note tone={common ? 'warn' : ''}>
+        <Note key={common ? 'all' : 'self'} tone={common ? 'warn' : ''}>
           {common
             ? '需要管理员授权，仅支持 Program Files 中有明确安装登记的程序，不允许附加参数。' +
               (mode === 'once' ? '仅在符合条件的管理员登录时生效。' : '')
@@ -196,6 +208,7 @@ function NewStartup({ close, created }: { close: () => void; created: (s: Scope)
 
 export default function Startup() {
   const initial = useAZ((s) => s.componentQuery)
+  const animated = useMotionEnabled()
   const [tab, select] = useState<Scope>('run'),
     [query, search] = useState(initial),
     [filter, show] = useState('all'),
@@ -220,22 +233,37 @@ export default function Startup() {
     ['linked', '已关联软件'],
   ]
   if (task) filters.push(['login', '登录或开机'])
-  const list = rows.filter(
-    (r) =>
-      (filter === 'all' ||
-        (filter === 'enabled'
-          ? r.enabled
-          : filter === 'disabled'
-            ? !r.enabled
-            : filter === 'missing'
-              ? r.missing
-              : filter === 'linked'
-                ? !!r.linked
-                : r.login)) &&
-      matches(query, r.name, r.command, r.publisher, r.scope, r.linked, r.source, r.status),
+  const { matching, missing, enabled } = useMemo(() => {
+    const terms = searchTerms(query)
+    const matching = terms.length
+      ? rows.filter((r) =>
+          matches(terms, r.name, r.command, r.publisher, r.scope, r.linked, r.source, r.status),
+        )
+      : rows
+    let missing = 0,
+      enabled = 0
+    for (const row of matching) {
+      if (row.missing) missing++
+      if (row.enabled) enabled++
+    }
+    return { matching, missing, enabled }
+  }, [rows, query])
+  const list = useMemo(() => {
+    if (filter === 'all') return matching
+    return matching.filter((r) => {
+      if (filter === 'enabled') return r.enabled
+      if (filter === 'disabled') return !r.enabled
+      if (filter === 'missing') return r.missing
+      if (filter === 'linked') return !!r.linked
+      return r.login
+    })
+  }, [matching, filter])
+  const selectedIds = useMemo(() => new Set(selected), [selected])
+  const chosen = useMemo(
+    () => (selectedIds.size ? list.filter((c) => selectedIds.has(c.id)) : []),
+    [list, selectedIds],
   )
-  const chosen = list.filter((c) => selected.includes(c.id))
-  const actionable = list.filter((c) => !c.blocked)
+  const actionable = useMemo(() => list.filter((c) => !c.blocked), [list])
   const current = filters.find((f) => f[0] === filter)?.[1]
   const switchTab = (scope: Scope) => {
     select(scope)
@@ -326,7 +354,7 @@ export default function Startup() {
             run: () => show(v),
           }))}
         >
-          <Button variant="outline">
+          <Button variant={filter === 'all' ? 'outline' : 'secondary'}>
             <Settings2 />
             {current}
             <ChevronDown />
@@ -343,9 +371,30 @@ export default function Startup() {
             ['service', '系统服务'],
           ]}
         />
-        <span className="text-xs muted">
-          共 {list.length} 项 · 目标缺失 {list.filter((i) => i.missing).length}
-        </span>
+        {!loading && !failed && (
+          <div className="startup-overview row text-xs muted num">
+            <span>
+              {filter === 'all' ? '共 ' + list.length : '显示 ' + list.length + ' / ' + matching.length} 项
+            </span>
+            <button
+              aria-pressed={filter === 'enabled'}
+              disabled={!enabled && filter !== 'enabled'}
+              onClick={() => show(filter === 'enabled' ? 'all' : 'enabled')}
+            >
+              <Power size={13} aria-hidden />
+              已启用 {enabled}
+            </button>
+            <button
+              data-warning={missing > 0 || undefined}
+              aria-pressed={filter === 'missing'}
+              disabled={!missing && filter !== 'missing'}
+              onClick={() => show(filter === 'missing' ? 'all' : 'missing')}
+            >
+              <CircleAlert size={13} aria-hidden />
+              目标缺失 {missing}
+            </button>
+          </div>
+        )}
       </div>
       {loading ? (
         <Loading text={'正在读取' + categories[tab] + '…'} />
@@ -396,17 +445,17 @@ export default function Startup() {
             render={(c) => {
               const Icon = service ? ServerCog : task ? CalendarClock : PanelTop
               return (
-                <div className={cn('tool-row component-row', selected.includes(c.id) && 'is-picked')}>
+                <div className={cn('tool-row component-row', selectedIds.has(c.id) && 'is-picked')}>
                   {!service && (
                     <Checkbox
                       disabled={!!c.blocked}
-                      checked={selected.includes(c.id)}
+                      checked={selectedIds.has(c.id)}
                       onCheckedChange={() => toggle(c.id)}
                       aria-label={'选择 ' + c.name}
                     />
                   )}
                   <button className="row min-w-0 grow gap-3 text-left" onClick={() => open(c)}>
-                    <span className="small-mark">
+                    <span className="small-mark" data-missing={c.missing || undefined}>
                       <Icon />
                     </span>
                     <div className="min-w-0 grow">
@@ -424,9 +473,7 @@ export default function Startup() {
                     {c.scope}
                   </small>
                   <div className="state-col">
-                    <Pill tone={c.enabled && (!service || c.status === '正在运行') ? 'good' : ''}>
-                      {c.status}
-                    </Pill>
+                    <ComponentStatus row={c} />
                   </div>
                   <div className="row component-end justify-end gap-2">
                     {!service &&
@@ -481,48 +528,65 @@ export default function Startup() {
           />
         </>
       )}
-      <AnimatePresence>
-        {!!chosen.length ? (
-          <motion.div
-            key="actions"
-            className="action-line row gap-2"
-            initial={{ y: 14, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 14, opacity: 0 }}
-            transition={spring}
-          >
-            <strong className="text-sm">已选 {chosen.length} 项</strong>
-            <button className="inline-link" onClick={() => choose([])}>
-              取消
-            </button>
-            <div className="spacer" />
-            {(['enable', 'disable', 'remove'] as const).map((mode, i) => {
-              const Icon = [Power, PowerOff, Trash2][i]
-              return (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={!chosen.some((c) => valid(c, mode))}
-                  onClick={() => change(mode, chosen)}
-                  key={mode}
-                >
-                  <Icon />
-                  {actions[mode]}
-                </Button>
-              )
-            })}
-          </motion.div>
-        ) : (
-          <div className="footline" key="foot">
-            <Shield size={14} />
-            {service
-              ? '服务仅供检查，可从系统管理中查看控制选项。'
-              : task
-                ? '仅可移除由轻卸创建的任务，系统任务受保护。'
-                : '禁用时保留启动登记备份，Windows 已禁用的项目请通过系统设置管理。'}
-          </div>
-        )}
-      </AnimatePresence>
+      <div className="startup-tail">
+        <AnimatePresence initial={false}>
+          {!!chosen.length ? (
+            <motion.div
+              key="actions"
+              className="action-line row gap-2"
+              initial={animated ? { y: 12, scale: 0.98, opacity: 0 } : false}
+              animate={{ y: 0, scale: 1, opacity: 1, pointerEvents: 'auto' }}
+              exit={{
+                y: 8,
+                opacity: 0,
+                pointerEvents: 'none',
+                transition: { duration: animated ? 0.12 : 0 },
+              }}
+              transition={animated ? spring : { duration: 0 }}
+            >
+              <strong className="text-sm">已选 {chosen.length} 项</strong>
+              <button
+                className="inline-link"
+                onClick={(event) => {
+                  const page = event.currentTarget.closest('.page')
+                  const origin =
+                    page?.querySelector<HTMLElement>('.component-row.is-picked [role="checkbox"]') ??
+                    page?.querySelector<HTMLElement>('[role="checkbox"]:enabled')
+                  origin?.focus({ preventScroll: true })
+                  choose([])
+                }}
+              >
+                取消
+              </button>
+              <div className="spacer" />
+              {(['enable', 'disable', 'remove'] as const).map((mode, i) => {
+                const Icon = [Power, PowerOff, Trash2][i]
+                return (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!chosen.some((c) => valid(c, mode))}
+                    onClick={() => change(mode, chosen)}
+                    key={mode}
+                  >
+                    <Icon />
+                    {actions[mode]}
+                  </Button>
+                )
+              })}
+            </motion.div>
+          ) : (
+            <div className="footline" key="foot">
+              <Shield size={14} />
+              {service
+                ? '服务仅供检查，可从系统管理中查看控制选项。'
+                : task
+                  ? '仅可移除由轻卸创建的任务，系统任务受保护。'
+                  : '禁用时保留启动登记备份，Windows 已禁用的项目请通过系统设置管理。'}
+            </div>
+          )}
+        </AnimatePresence>
+      </div>
       <AnimatePresence>
         {adding && (
           <NewStartup
@@ -542,7 +606,7 @@ export default function Startup() {
             close={() => open(undefined)}
             footer={
               <>
-                <Button variant="ghost" onClick={() => copyText(detail.command)}>
+                <Button variant="ghost" disabled={!detail.command} onClick={() => copyText(detail.command)}>
                   复制命令
                 </Button>
                 {!service && valid(detail, 'remove') && (
@@ -561,9 +625,15 @@ export default function Startup() {
               </>
             }
           >
-            <div className="kv-list">
+            <div className="kv-list startup-facts">
+              <div>
+                <small>状态</small>
+                <div className="row gap-2">
+                  <ComponentStatus row={detail} />
+                  {detail.missing && <Pill tone="warn">目标缺失</Pill>}
+                </div>
+              </div>
               {[
-                ['状态', detail.status],
                 ['来源', detail.scope],
                 ['登记位置', detail.source],
                 ['命令', detail.command],

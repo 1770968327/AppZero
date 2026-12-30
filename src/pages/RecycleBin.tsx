@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import { motion } from 'motion/react'
 import {
   ArrowDown,
   ArrowUp,
@@ -12,7 +12,9 @@ import {
   ExternalLink,
   File,
   FileArchive,
+  FileAudio,
   FileImage,
+  FileVideo,
   FileText,
   Folder,
   FolderOpen,
@@ -27,6 +29,7 @@ import {
 } from 'lucide-react'
 import { ask, bump, copyText, get, safe, toast, useAZ } from '@/lib/state'
 import { bytes, cn, dateTime, sum } from '@/lib/utils'
+import { useMotionEnabled } from '@/lib/appearance'
 import {
   Button,
   Checkbox,
@@ -38,7 +41,6 @@ import {
   Note,
   SearchField,
   VirtualList,
-  spring,
 } from '@/components/common'
 import { SectionHeader } from '@/components/SectionHeader'
 import {
@@ -53,17 +55,17 @@ import {
 } from './useRecycleBin'
 import './RecycleBin.css'
 
+const fileMarks = [
+  { extension: /\.(png|jpe?g|gif|webp|bmp|svg|heic)$/i, Icon: FileImage, kind: 'image' },
+  { extension: /\.(zip|rar|7z|tar|gz)$/i, Icon: FileArchive, kind: 'archive' },
+  { extension: /\.(txt|docx?|xlsx?|md|pdf|pptx?)$/i, Icon: FileText, kind: 'text' },
+  { extension: /\.(mp4|mkv|avi|mov|webm|m4v|wmv|flv)$/i, Icon: FileVideo, kind: 'media' },
+  { extension: /\.(mp3|ogg|flac|wav|aac|m4a|opus)$/i, Icon: FileAudio, kind: 'media' },
+]
 function FileMark({ item }: { item: RecycledItem }) {
-  const ext = item.name.split('.').pop()?.toLowerCase()
-  const [Icon, kind] = item.folder
-    ? ([Folder, 'folder'] as const)
-    : /^(png|jpe?g|gif|webp|bmp|svg|heic)$/.test(ext || '')
-      ? ([FileImage, 'image'] as const)
-      : /^(zip|rar|7z|tar|gz)$/.test(ext || '')
-        ? ([FileArchive, 'archive'] as const)
-        : /^(txt|docx?|xlsx?|md|pdf|pptx?)$/.test(ext || '')
-          ? ([FileText, 'text'] as const)
-          : ([File, 'file'] as const)
+  const { Icon, kind } = item.folder
+    ? { Icon: Folder, kind: 'folder' }
+    : (fileMarks.find(({ extension }) => extension.test(item.name)) ?? { Icon: File, kind: 'file' })
   return (
     <span className={'bin-mark ' + kind} aria-hidden>
       <Icon size={19} strokeWidth={1.8} />
@@ -150,6 +152,7 @@ function BinReview({
 
 export default function RecycleBin({ categories }: { categories: ReactNode }) {
   const bin = useRecycleBin()
+  const animated = useMotionEnabled()
   const { rows, selected, available, chosen, batch, query, filter, sort, error, refreshing } = bin
   const compact = useAZ((s) => s.settings.compact)
   const lab = useAZ((s) => s.info?.lab)
@@ -166,6 +169,7 @@ export default function RecycleBin({ categories }: { categories: ReactNode }) {
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (get().page !== 'library') return
       if (get().busy || document.querySelector('[role=dialog],[role=alertdialog],[role=menu]')) return
       if (e.key === 'F5') {
         e.preventDefault()
@@ -299,6 +303,7 @@ export default function RecycleBin({ categories }: { categories: ReactNode }) {
           </Menu>
           <Button
             className="batch-trigger"
+            aria-pressed={batch}
             title="按住 Ctrl 或 Shift 多选，Ctrl+A 全选"
             variant={batch ? 'secondary' : 'outline'}
             size="sm"
@@ -441,7 +446,7 @@ export default function RecycleBin({ categories }: { categories: ReactNode }) {
                       <>
                         <motion.button
                           className="row-primary"
-                          whileTap={{ scale: 0.96 }}
+                          whileTap={animated ? { scale: 0.95 } : undefined}
                           aria-label={'恢复 ' + row.name}
                           disabled={disabled}
                           onClick={() => act([row], 'restore')}
@@ -466,95 +471,80 @@ export default function RecycleBin({ categories }: { categories: ReactNode }) {
           />
         )}
       </div>
-      <AnimatePresence initial={false} mode="wait">
-        {batch ? (
-          <motion.div
-            key="batch"
-            className="batch-bar bin-batch"
-            initial={{ y: 12, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 10, opacity: 0 }}
-            transition={spring}
+      {batch ? (
+        <div key="batch" className="batch-bar bin-batch">
+          <span aria-live="polite" aria-atomic="true">
+            已选 <b key={selected.length}>{selected.length}</b> 项 · {sizeLabel(selected)}
+          </span>
+          <button className="inline-link" disabled={!selected.length} onClick={bin.clear}>
+            清空选择
+          </button>
+          <div className="spacer" />
+          <Button
+            variant="outline"
+            className="bin-remove"
+            disabled={!selected.length || disabled}
+            onClick={() => act(selected, 'delete')}
           >
-            <span>
-              已选 <b>{selected.length}</b> 项 · {sizeLabel(selected)}
-            </span>
-            <button className="inline-link" disabled={!selected.length} onClick={bin.clear}>
-              清空选择
-            </button>
-            <div className="spacer" />
+            <Trash2 />
+            永久删除
+          </Button>
+          <Button disabled={!selected.length || disabled} onClick={() => act(selected, 'restore')}>
+            <RotateCcw />
+            批量恢复
+          </Button>
+        </div>
+      ) : (
+        <div key="foot" className="table-foot bin-foot">
+          <div className="row gap-1.5 bin-sync">
+            {error ? (
+              <>
+                <Info size={14} />
+                请刷新后重试
+              </>
+            ) : bin.pending ? (
+              <>
+                <RefreshCw size={14} className="spin" />
+                正在同步…
+              </>
+            ) : bin.excluded ? (
+              <>
+                <Info size={14} />有 {bin.excluded} 项无法核验，请在系统回收站核对
+              </>
+            ) : hidden > 0 ? (
+              <>
+                <Info size={14} />
+                全量操作包含筛选外的 {hidden} 项
+              </>
+            ) : (
+              <>
+                <CheckCheck size={15} />与 Windows 回收站同步
+              </>
+            )}
+          </div>
+          <div className="row gap-2 bin-all">
             <Button
               variant="outline"
+              size="sm"
               className="bin-remove"
-              disabled={!selected.length || disabled}
-              onClick={() => act(selected, 'delete')}
+              disabled={!bin.all.length || disabled}
+              onClick={() => act(bin.all, 'delete', true)}
             >
               <Trash2 />
-              永久删除
+              清空回收站
             </Button>
-            <Button disabled={!selected.length || disabled} onClick={() => act(selected, 'restore')}>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!bin.all.length || disabled}
+              onClick={() => act(bin.all, 'restore', true)}
+            >
               <RotateCcw />
-              批量恢复
+              全部恢复
             </Button>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="foot"
-            className="table-foot bin-foot"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <div className="row gap-1.5 bin-sync">
-              {error ? (
-                <>
-                  <Info size={14} />
-                  请刷新后重试
-                </>
-              ) : bin.pending ? (
-                <>
-                  <RefreshCw size={14} className="spin" />
-                  正在同步…
-                </>
-              ) : bin.excluded ? (
-                <>
-                  <Info size={14} />有 {bin.excluded} 项无法核验，请在系统回收站核对
-                </>
-              ) : hidden > 0 ? (
-                <>
-                  <Info size={14} />
-                  全量操作包含筛选外的 {hidden} 项
-                </>
-              ) : (
-                <>
-                  <CheckCheck size={15} />与 Windows 回收站同步
-                </>
-              )}
-            </div>
-            <div className="row gap-2 bin-all">
-              <Button
-                variant="outline"
-                size="sm"
-                className="bin-remove"
-                disabled={!bin.all.length || disabled}
-                onClick={() => act(bin.all, 'delete', true)}
-              >
-                <Trash2 />
-                清空回收站
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={!bin.all.length || disabled}
-                onClick={() => act(bin.all, 'restore', true)}
-              >
-                <RotateCcw />
-                全部恢复
-              </Button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
       {detail && (
         <Modal
           title="回收站项目"

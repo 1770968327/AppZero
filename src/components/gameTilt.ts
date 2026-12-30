@@ -34,10 +34,19 @@ export function trackCard(tile: HTMLDivElement) {
   let pointer: PointerEvent | undefined
   let frame = 0,
     last = 0
+  const values = new Map<string, string>()
+
+  function write(key: string, value: number) {
+    const str = value.toFixed(5)
+    if (values.get(key) === str) return
+    values.set(key, str)
+    face.style.setProperty(key, str)
+  }
 
   function clear() {
     tile.removeAttribute('data-tilting')
-    for (const key of ['--gx', '--gy', '--lifted']) face.style.removeProperty(key)
+    for (const key of values.keys()) face.style.removeProperty(key)
+    values.clear()
   }
   function tick(now: number) {
     frame = 0
@@ -48,8 +57,8 @@ export function trackCard(tile: HTMLDivElement) {
       // Read the stationary tile once per frame, even on high-polling mice.
       // Exclude the caption and the projected corners from the input range.
       const rect = tile.getBoundingClientRect()
-      aimX = clamp((2 * (pointer.clientX - rect.left)) / rect.width - 1)
-      aimY = clamp((2 * (pointer.clientY - rect.top)) / face.offsetHeight - 1)
+      aimX = clamp((2 * (pointer.clientX - rect.left)) / Math.max(1, rect.width) - 1)
+      aimY = clamp((2 * (pointer.clientY - rect.top)) / Math.max(1, face.offsetHeight) - 1)
       pointer = undefined
     }
     const height = raised ? 1 : 0
@@ -70,9 +79,9 @@ export function trackCard(tile: HTMLDivElement) {
       clear()
       return
     }
-    face.style.setProperty('--gx', clamp(x.value).toFixed(5))
-    face.style.setProperty('--gy', clamp(y.value).toFixed(5))
-    face.style.setProperty('--lifted', lift.value.toFixed(5))
+    write('--gx', clamp(x.value))
+    write('--gy', clamp(y.value))
+    write('--lifted', lift.value)
     if (!settled) frame = requestAnimationFrame(tick)
   }
   function wake() {
@@ -85,6 +94,7 @@ export function trackCard(tile: HTMLDivElement) {
     pointer = e
     if (!raised) {
       raised = true
+      window.addEventListener('blur', release)
       tile.setAttribute('data-tilting', '')
     }
     wake()
@@ -92,6 +102,7 @@ export function trackCard(tile: HTMLDivElement) {
   function release() {
     if (!raised) return
     raised = false
+    window.removeEventListener('blur', release)
     pointer = undefined
     aimX = aimY = 0
     wake()
@@ -100,7 +111,6 @@ export function trackCard(tile: HTMLDivElement) {
   tile.addEventListener('pointermove', move)
   tile.addEventListener('pointerleave', release)
   tile.addEventListener('pointercancel', release)
-  window.addEventListener('blur', release)
   return () => {
     cancelAnimationFrame(frame)
     tile.removeEventListener('pointerenter', move)
